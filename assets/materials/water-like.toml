@@ -1,0 +1,10 @@
+id = "water-like"
+display_name = "Water-like"
+basis = "approximate"
+density_kg_m3 = 998.0
+viscosity = { dynamic_pa_s = 0.001 }
+optics = { absorption_rgb_per_m = [0.08, 0.03, 0.015], scattering_rgb_per_m = [0.01, 0.01, 0.01], refractive_index = 1.333 }
+thermal = { reference_temperature_k = 293.15, expansion_per_k = 0.00021 }
+phase = { surface_tension_n_per_m = 0.072 }
+artistic = { tint_rgb = [0.75, 0.9, 1.0], distortion = 0.1 }
+

@@ -1,0 +1,11 @@
+id = "desktop-reference"
+illustrative = true
+simulation_dimensions = [512, 512, 1]
+output_dimensions = [1280, 720]
+fixed_hz = 120
+max_catch_up_steps = 8
+precision = "f32"
+pressure_iterations = 40
+optics_steps = 64
+particle_limit = 0
+
