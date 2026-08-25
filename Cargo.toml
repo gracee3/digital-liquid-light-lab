@@ -1,0 +1,34 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/liquid-light-core",
+  "crates/liquid-light-instrument",
+  "crates/liquid-light-sim",
+  "crates/liquid-light-gpu",
+  "crates/liquid-light-render",
+  "apps/liquid-light-desktop",
+]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.97.1"
+publish = false
+
+[workspace.dependencies]
+bytemuck = { version = "=1.25.2", features = ["derive"] }
+naga = { version = "=30.0.1", features = ["wgsl-in"] }
+pollster = "=1.0.1"
+serde = { version = "=1.0.229", features = ["derive"] }
+thiserror = "=2.0.20"
+toml = "=1.1.4"
+tracing = "=0.1.44"
+tracing-subscriber = { version = "=0.3.23", features = ["env-filter"] }
+wgpu = "=30.0.1"
+winit = "=0.30.12"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = "warn"
+pedantic = "warn"

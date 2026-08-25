@@ -1,0 +1,5 @@
+id = "bootstrap"
+material = "impossible-violet"
+quality_profile = "desktop-reference"
+seed = 13897757563063025870
+representation = { kind = "height-field2-d", width = 512, height = 512 }

@@ -1,0 +1,10 @@
+id = "impossible-violet"
+display_name = "Impossible Violet"
+basis = "artistic"
+density_kg_m3 = 1040.0
+viscosity = { dynamic_pa_s = 0.22 }
+optics = { absorption_rgb_per_m = [0.5, 1.5, 0.08], scattering_rgb_per_m = [0.15, 0.03, 0.4], refractive_index = 1.6 }
+thermal = { reference_temperature_k = 293.15, expansion_per_k = 0.001 }
+phase = { surface_tension_n_per_m = 0.05 }
+artistic = { tint_rgb = [0.55, 0.04, 1.0], distortion = 0.8 }
+

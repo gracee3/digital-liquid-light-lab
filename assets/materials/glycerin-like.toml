@@ -1,0 +1,10 @@
+id = "glycerin-like"
+display_name = "Glycerin-like"
+basis = "illustrative"
+density_kg_m3 = 1260.0
+viscosity = { dynamic_pa_s = 1.4 }
+optics = { absorption_rgb_per_m = [0.04, 0.03, 0.025], scattering_rgb_per_m = [0.015, 0.015, 0.015], refractive_index = 1.474 }
+thermal = { reference_temperature_k = 293.15, expansion_per_k = 0.0005 }
+phase = { surface_tension_n_per_m = 0.063 }
+artistic = { tint_rgb = [0.92, 0.88, 1.0], distortion = 0.35 }
+

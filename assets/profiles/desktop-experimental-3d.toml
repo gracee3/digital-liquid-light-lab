@@ -1,0 +1,11 @@
+id = "desktop-experimental-3d"
+illustrative = true
+simulation_dimensions = [192, 128, 96]
+output_dimensions = [1280, 720]
+fixed_hz = 60
+max_catch_up_steps = 4
+precision = "f16"
+pressure_iterations = 30
+optics_steps = 96
+particle_limit = 1000000
+
