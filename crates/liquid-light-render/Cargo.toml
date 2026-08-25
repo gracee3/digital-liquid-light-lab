@@ -1,0 +1,20 @@
+[package]
+name = "liquid-light-render"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+bytemuck.workspace = true
+liquid-light-gpu = { path = "../liquid-light-gpu" }
+liquid-light-sim = { path = "../liquid-light-sim" }
+tracing.workspace = true
+wgpu.workspace = true
+
+[dev-dependencies]
+naga.workspace = true
+
+[lints]
+workspace = true
+
