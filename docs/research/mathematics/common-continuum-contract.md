@@ -1,6 +1,7 @@
 # Common Continuum Contract for Candidates H and M
 
-Status: **research specification; conditional recommendation; not a solver selection**
+Status: **research specification; Candidate H audited H1; Candidate M blocked; not a
+solver selection**
 
 Authority: This document specializes the apparatus selected by
 [ADR 0006](../../adr/0006-closed-saturated-thin-gap-cell.md). It does not change that
@@ -10,7 +11,9 @@ decision, choose a discretization, or authorize implementation. Read it with the
 [numerical/interface review](../reviews/review-b-numerical-interface.md),
 [Candidate H](candidate-h-continuum-spec.md),
 [Candidate M](candidate-m-continuum-spec.md), and the
-[mathematical review checklist](mathematical-review-checklist.md).
+[mathematical review checklist](mathematical-review-checklist.md). Candidate H's
+project-specific variation and work identity are independently re-derived in the
+[H continuum-readiness audit](review-h-continuum-readiness.md).
 
 The following labels keep source claims separate from project work:
 
@@ -71,7 +74,7 @@ Vectors are planar column vectors, second-order tensors are planar tensors, `gra
 | $a_{ik}=q_i c_{ik}$ | scalar, nonnegative | conservative areal pigment amount | $\mathrm{kg\,m^{-2}}$ |
 | $D_{ik}\ge0$ | scalar | pigment diffusivity within its carrier | $\mathrm{m^2\,s^{-1}}$ |
 | $R_{ik}$ | scalar | areal pigment source | $\mathrm{kg\,m^{-2}\,s^{-1}}$ |
-| $\mathcal W_b$ | scalar rate | work delivered through prescribed gap actuation | $\mathrm W$ |
+| $\mathcal W_b$ | scalar rate | formal prescribed-gap work in the chosen reduced energy identity | $\mathrm W$ |
 
 The exact occupancy identities are
 
@@ -135,6 +138,14 @@ The allowable envelope must later be set by a thin-gap asymptotic derivation, ph
 apparatus measurements, and convergence/sensitivity evidence. A control may directly
 generate a volume-neutral field or project a requested field into this admissible set;
 that is a planning semantic, not a numerical prescription.
+
+These kinematic conditions do not by themselves validate Candidate H's local parabolic
+permeability. The [H audit](review-h-continuum-readiness.md) restricts variable-gap H to
+positive, spatially and temporally smooth, volume-neutral, small-slope, sufficiently
+slow histories within $\delta\ll1$, $\delta G_b\ll1$, $I_c\ll1$, and $I_t\ll1$.
+Sharp steps, creases, point-like presses, instantaneous changes, and rapid small-footprint
+presses are inadmissible for H even if their gap integral is neutral. Candidate M must
+establish its own envelope if its continuum blocker is later closed.
 
 ## 3. Moving-gap volume and phase conservation
 
@@ -202,7 +213,11 @@ constraint are adaptations, not results of those papers.
 If $\rho_0\ne\rho_1$, material exchange preserves occupied liquid volume but changes
 mass by $\Delta\rho\int S_1dA$. It is therefore an externally accounted conversion or
 authoring operation, not a closed-system mass invariant. Closed-energy tests set
-$S_i=0$ unless an incoming mass, velocity, and energy convention is declared.
+$S_i=0$ unless an incoming mass, velocity, and energy convention is declared. In
+Candidate H, $\int\mu S_1dA$ records only the change of the declared reduced free and
+gravitational energy. It is not complete physical source power: chemistry, enthalpy,
+source-apparatus work, and other incoming energy remain outside the model and require a
+separately labeled ledger.
 
 ## 4. Shared binary phase-interface model
 
@@ -357,12 +372,16 @@ momentum flux, as emphasized for fixed-volume conservative phase fields by
 
 ### 4.3 Recommendation
 
-**Conditional research recommendation:** use CH-b as the one shared continuum interface
-model for H and M, subject to specialist review of the gap-weighted variation and the M
-energy derivation. It keeps the bake-off focused on flow closure and provides the same
-conserved amount, capillary semantics, chemical potential, mobility, interface scale,
-and formal free-energy budget. CDI-b remains a documented alternative, not a third
-bake-off candidate. It should be reconsidered only if boundedness/coarsening evidence
+**Bounded research recommendation:** use CH-b as Candidate H's continuum interface
+model under the H1 disposition in the
+[H audit](review-h-continuum-readiness.md). The audit independently reproduces the
+gap-weighted variation and narrows its gap-work meaning; it does not prove
+well-posedness, physical plate traction, or a numerical energy law. CH-b remains the
+recommended common interface hypothesis for any future M closure, subject to M's
+blocked energy derivation. This keeps later comparison focused on flow closure and
+provides the same conserved amount, capillary semantics, chemical potential, mobility,
+interface scale, and formal free-energy budget. CDI-b remains a documented alternative,
+not a third candidate. It should be reconsidered only if boundedness/coarsening evidence
 outweighs the loss of a common derived energy structure and its moving-gap equation is
 derived rather than assumed.
 
@@ -466,8 +485,8 @@ Forcing categories remain separate continuum inputs:
 | Local mechanical impulse | Time-bounded declared $\boldsymbol f_I(\boldsymbol x,t)$ | Adds $\int\boldsymbol f_I\cdot\boldsymbol F\,dA$ in H or $\int b\boldsymbol f_I\cdot\bar{\boldsymbol u}\,dA$ in M |
 | Shear/stirring | Declared tangential volumetric force $\boldsymbol f_S$ | Same external-work ledger; walls may absorb net momentum |
 | Angular/centrifugal action | Either a declared rotating-frame law with centrifugal, Euler, and (for M) Coriolis terms, or a nonphysical force law | Cannot be inferred from an `angular impulse` label; H has no inertial memory |
-| Prescribed gap actuation | Changes admissible $b$, never a hidden body force | Pressure and geometric plate-work ledger required |
-| Conservative material exchange | $S_0=-S_1$ | Preserves volume; may change mass and free energy |
+| Prescribed gap actuation | Changes admissible $b$, never a hidden body force | Formal pressure/reduced-energy work ledger required; not complete plate traction |
+| Conservative material exchange | $S_0=-S_1$ | Preserves volume; may change mass and reduced free energy; physical source energy is external |
 | Pigment injection | $R_{ik}$ | Changes pigment inventory and optics, not liquid volume |
 | Future artistic force | Explicitly nonphysical, separately labeled | Deferred; never silently called gravity or plate mechanics |
 
@@ -503,8 +522,10 @@ $$
 It represents a $90^\circ$ neutral in-plane intersection at the perimeter. It excludes
 preferential wall affinity, pinning, hysteresis, and prescribed non-neutral contact
 angles. Because both liquids occupy the plate depth average, top/bottom wetting layers
-are not resolved. Non-neutral wetting remains deferred until material/contact evidence
-and a gap-consistent wall-energy variation exist. The no-slip moving-contact-line
+are not resolved. Nor are transverse meniscus curvature, top/bottom wall energies,
+contact-angle hysteresis, or wall-film corrections. Non-neutral wetting remains deferred
+until material/contact evidence and a gap-consistent wall-energy variation exist. These
+are unresolved physical extensions, not renderer physics. The no-slip moving-contact-line
 singularity identified by [Huh and Scriven](https://doi.org/10.1016/0021-9797(71)90188-3)
 is therefore not claimed to be solved.
 
@@ -567,8 +588,8 @@ by pretending their native closure coefficients are identical.
 | Kinetic energy | Candidate M only | formal identity if its flux/profile closure supports it | currently blocked for a unique M closure |
 | Darcy drag / viscous stress | nonnegative dissipation | formal inequality term | closure-specific |
 | Body-force work | force dotted with matching volume flux/velocity | diagnostic/formal work | sign and provenance recorded |
-| Gap-actuation work | pressure plus free-energy geometry conjugate | formal work | derived in H; M profile contribution unresolved |
-| Material exchange work | $\int\mu S_1dA$ plus mass/momentum source work | formal source term / unresolved | source velocity and energy needed for M |
+| Gap-actuation work | pressure plus chosen reduced-free-energy geometry conjugate | formal model work, not complete plate traction | independently reproduced for H; M profile contribution unresolved |
+| Material exchange work | $\int\mu S_1dA$ plus any separately declared physical source ledger | reduced-model source term / unresolved physical supply | H tests set $S_i=0$ unless external energy is declared; source velocity and energy also needed for M |
 
 A discrete method must earn its own versions of these properties. This document does not
 claim that a continuum identity survives a grid, solver tolerance, limiter, or time step.
@@ -604,7 +625,7 @@ No tolerance is assigned here.
 | Static circular inclusion | fixed $b$, CH equilibrium profile | spatially constant generalized chemical potential and candidate-native pressure balance; no claim of exact sharp Laplace law at finite $\ell$ |
 | Density-matched tilt | $\Delta\rho=0$, change $\boldsymbol g$ | pressure absorbs common force; no relative phase motion |
 | Density-contrast tilt | $\Delta\rho\ne0$ | differential rearrangement consistent with $Bo_\Delta$, closed volume, and energy/work balance |
-| Volume-neutral press/lift | smooth $b_t$, zero integral, rest endpoints | $\nabla\cdot\boldsymbol F=-b_t$, exact gap/phase closure, recorded pressure/geometric work |
+| Volume-neutral press/lift | smooth $b_t$, zero integral, rest endpoints, shallow/slow H envelope | $\nabla\cdot\boldsymbol F=-b_t$, exact gap/phase closure, recorded formal pressure/reduced-energy work; no physical plate-force claim |
 | Uniform phase under moving gap | constant initial $\phi$, $S=0$ | uniform $\phi$ remains a solution when chemical/differential forces are uniform; $q_i=\alpha_i b$ changes with the gap |
 | Conservative material exchange | compact $S_1=-S_0$ | phase budgets change only by source; gap unchanged; unequal-density mass change recorded |
 | Pigment follows one carrier | pigment in one phase, no cross-interface exchange | $a_{ik}$ uses that phase's complete flux, stays unsupported where carrier is absent in the admissible solution |
@@ -640,8 +661,11 @@ CH-b hypothesis, pigment transport, gravity semantics, boundary conditions, obse
 and continuum tests are bounded enough for specialist criticism. They are not a proof of
 well-posedness and do not authorize a numerical method.
 
-Candidate H can use this contract conditionally. Candidate M cannot proceed until its
-depth-averaged momentum/profile and moving-plate work closure are selected by a bounded
-derivation; see [Candidate M](candidate-m-continuum-spec.md). No conclusion here ranks
-the candidates or changes the fair-bake-off requirement that both inhabit this same
-apparatus.
+Candidate H has the H1 continuum disposition recorded in the
+[independent audit](review-h-continuum-readiness.md) after narrowing its plate-work,
+source-energy, and variable-gap claims. H1 permits the next discrete-invariant
+specification only; it is not implementation authorization, a numerical result, a
+benchmark, or production selection. Candidate M cannot proceed until its depth-averaged
+momentum/profile and moving-plate work closure are selected by a bounded derivation; see
+[Candidate M](candidate-m-continuum-spec.md). No conclusion here ranks the candidates or
+starts an H/M comparison protocol.

@@ -1,13 +1,16 @@
 # Candidate H Continuum Specification
 
-Status: **conditionally closed at continuum level; specialist review required before a
-discrete-invariant specification**
+Status: **H1 continuum-ready for a discrete-invariant specification; not implementation
+or production selection**
 
 Candidate H is the viscous-dominated closure inside the
 [Closed Saturated Thin-Gap Cell](../../adr/0006-closed-saturated-thin-gap-cell.md).
 All symbols, phase/pigment equations, boundary conditions, source semantics, and
 nondimensional groups come from the [common continuum contract](common-continuum-contract.md).
-This document does not select H, a grid, a time method, or a pressure solver.
+The [independent H continuum-readiness audit](review-h-continuum-readiness.md)
+reproduces the project variation, conservation, pressure, and formal energy identities
+and records the H1 disposition. This document does not select H for production, a grid,
+a time method, or a pressure solver.
 
 ## 1. Native state and closure statement
 
@@ -26,7 +29,7 @@ momentum state.
 | --- | --- | --- | --- |
 | $K_H>0$ | scalar | areal Darcy mobility | $\mathrm{m^3\,(Pa\,s)^{-1}}$ |
 | $\mathcal E_H$ | scalar | interface plus gravitational free energy | $\mathrm J$ |
-| $\chi_b$ | scalar | free-energy conjugate to prescribed gap at fixed $q_1$ | $\mathrm{Pa}$ |
+| $\chi_b$ | scalar | conjugate of the chosen reduced free energy to prescribed gap at fixed $q_1$; not complete plate traction | $\mathrm{Pa}$ |
 | $\mathcal D_H,\mathcal D_\phi\ge0$ | scalars | Darcy-drag and phase-diffusion power losses | $\mathrm W$ |
 | $\mathcal W_f,\mathcal W_b,\mathcal W_S$ | signed scalars | body-force, gap-actuation, and material-source power | $\mathrm W$ |
 
@@ -184,7 +187,7 @@ $$
 $$
 
 For simultaneous variations of $q_1=b\phi$ and prescribed $b$, the variational chain
-rule gives
+rule for the chosen reduced free energy gives
 
 $$
 \frac{d\mathcal E_H}{dt}
@@ -192,7 +195,7 @@ $$
 +\int_\Omega\chi_b b_t\,dA,
 $$
 
-where the gap conjugate at fixed $q_1$ is
+where the gap conjugate of that reduced energy at fixed $q_1$ is
 
 $$
 \chi_b=e_\Gamma-\phi\mu_\Gamma+\rho_0\Phi
@@ -234,15 +237,30 @@ $$
 $$
 
 All terms have units watts. The mechanical pressure contribution from the moving plates
-is $-\int p b_t dA$; $\int\chi_b b_t dA$ accounts for changing the gap weight of
-interface and common gravitational energy. Because $\int b_t dA=0$, the pressure work
-is invariant under an additive pressure gauge.
+within this reduced identity is $-\int p b_t dA$;
+$\int\chi_b b_t dA$ accounts for changing the gap weight of interface and common
+gravitational energy. Because $\int b_t dA=0$, the pressure work is invariant under an
+additive pressure gauge.
 
 This is a **formal balance**, not an existence proof and not a discrete energy guarantee.
 In particular, the constant-gap Feng-Wise law does not transfer unchanged: the local
-gap creates $\chi_b b_t$, pressure work, and variable coefficients. A specialist must
-check the variational boundary terms and regularity before the identity is treated as
-the accepted Stage 1 contract.
+gap creates $\chi_b b_t$, pressure work, and variable coefficients. The
+[H audit](review-h-continuum-readiness.md) independently reproduces the boundary term,
+signs, units, and gauge invariance. Regularity and well-posedness remain specialist
+questions rather than properties established by this formal calculation.
+
+The boxed $\mathcal W_b$ is **formal work in the chosen reduced model**. It is not a
+complete physical top/bottom traction, force-displacement relation, structural law, or
+actuator-power model. The declared energy omits top/bottom wall energies, transverse
+meniscus curvature, contact-angle hysteresis, normal viscous traction corrections,
+vertical kinetic energy, and plate/actuator mechanics. Adding any of them changes the
+energy, boundary variation, or closure rather than reinterpreting $\chi_b-p$.
+
+$\mathcal W_S=\int\mu S_1dA$ likewise records only the change of the declared reduced
+free and gravitational energy caused by material exchange. It is not complete physical
+source power for converting, injecting, or removing immiscible liquids. Closed-energy
+tests set $S_i=0$; any authored exchange requires a separate external ledger for mass,
+chemistry/enthalpy, source apparatus, and incoming energy.
 
 For fixed $b$, zero source, and no nonconservative force, the right side vanishes after
 including conservative gravity in $\mathcal E_H$. Darcy drag and CH diffusion then make
@@ -251,15 +269,21 @@ $\mathcal E_H$ nonincreasing.
 ## 6. Prescribed gap actuation
 
 Candidate H treats plate shape as an external history, not a structural unknown. A
-volume-neutral local press/lift generates the pressure needed to satisfy
-$\nabla\cdot\boldsymbol F=-b_t$. The controller supplies or receives
-$\mathcal W_b$. H does not model:
+smooth, shallow, sufficiently slow, volume-neutral local press/lift generates the
+reduced pressure needed to satisfy $\nabla\cdot\boldsymbol F=-b_t$. The controller's
+formal reduced-model ledger supplies or receives $\mathcal W_b$; this is not a prediction
+of physical actuator effort. H does not model:
 
 - plate inertia, elasticity, or force-displacement feedback;
+- individual top/bottom wall motion or complete normal/tangential plate traction;
 - vertical kinetic energy induced by moving plates;
+- top/bottom wall free energy, transverse meniscus curvature, or contact-angle
+  hysteresis;
 - fluid entry, cavitation, or gas when a plate lifts;
 - unpaired or global gap change; or
-- a wall-film/contact-angle correction to the $b^3/12\eta$ permeability.
+- a wall-film/contact-angle correction to the $b^3/12\eta$ permeability; or
+- sharp, creased, step-like, point-like, instantaneous, or rapid local plate
+  deformation.
 
 [Savina, Akinyemi, and Savin](https://doi.org/10.1088/1751-8121/aa9adc) and
 [Zheng, Kim, and Stone](https://doi.org/10.1103/PhysRevLett.115.174501) establish
@@ -267,6 +291,17 @@ gap-rate effects only in their spatially uniform/global, sharp-interface, source
 geometries. They do not establish this local closed actuation law.
 
 ## 7. Regime assumptions and limiting behavior
+
+Kinematic admissibility under the common contract is necessary but insufficient for
+variable-gap H. The H envelope admits only $b$ that remains positive, volume-neutral,
+and spatially and temporally smooth enough for the displayed derivatives, variational
+chain rule, and local parabolic profile:
+
+$$
+b\ge b_->0,
+\qquad
+\int_\Omega b_t\,dA=0.
+$$
 
 Candidate H is credible only while the neglected inertia and gapwise-profile corrections
 are asymptotically small. With the common reference scales, require evidence for
@@ -288,6 +323,10 @@ a defensible leading-order closure. This specification assigns no universal cuto
 the mathematical derivation and later sensitivity evidence must establish an admissible
 envelope. Viscosity ratio, density ratio, $Ca$, $Bo_\Delta$, $Cn$, $Pe_\phi$, gap
 amplitude, slope, and rate also remain explicit rather than hidden tuning axes.
+Sharp steps, creases, point-like presses, instantaneous changes, and rapid
+small-footprint presses are inadmissible even when volume-neutral. A smooth local press
+paired with distributed lift remains a research target; apparatus and sensitivity
+evidence must establish its allowable amplitude, slope, and rate.
 
 At fixed gap $b=B$,
 
@@ -306,10 +345,11 @@ relaxation or regularity.
 
 ## 8. Capabilities and known exclusions
 
-Within its stated regime H can represent:
+Within its stated regime H can represent as research hypotheses:
 
 - pressure-driven two-liquid rearrangement in a saturated thin gap;
-- volume-neutral squeeze/lift displacement with strong $b^3$ mobility variation;
+- smooth, shallow, sufficiently slow volume-neutral squeeze/lift displacement with
+  strong $b^3$ mobility variation;
 - viscosity- and density-contrast response;
 - capillary relaxation, interface stretching, and diffuse immediate coalescence;
 - quasi-static reversal and cessation; and
@@ -346,7 +386,7 @@ limiting statements before discretization:
 | Homogeneous moving-gap phase | pressure flux satisfies $\nabla\cdot\boldsymbol F=-b_t$ while $\phi$ remains uniform |
 | Fixed-gap unforced equilibrium | $\boldsymbol F=0$, spatially constant generalized $\mu$, and nonincreasing formal energy |
 | Density-matched tilt | gravity absorbed into pressure; $\boldsymbol F=0$ from tilt alone |
-| Gap cycle | exact continuum volume/phase return when the state is reversible; any hysteresis arises from dissipation, phase evolution, or forcing, not volume creation |
+| Gap cycle | exact continuum volume/phase return when the state is reversible; formal reduced-model work is recorded; any hysteresis arises from dissipation, phase evolution, or forcing, not volume creation or a claimed plate-traction law |
 | Low-inertia reduction of M | an accepted M closure must reduce to the same H force balance, including $12\eta/b$ wall drag and identical capillary convention |
 
 No numerical tolerance, manufactured field, grid, or solver is selected here.
@@ -366,10 +406,10 @@ No numerical tolerance, manufactured field, grid, or solver is selected here.
 
 | Question | Candidate H disposition |
 | --- | --- |
-| Closed at continuum level? | **Conditional yes.** The state, equations, boundary/gauge data, phase/pigment fluxes, source budgets, pressure compatibility, and formal energy/work identity are specified. |
-| Required project derivations | Gap-weighted chemical potential, local moving-gap pressure problem, and $\chi_b-p$ plate-work term. |
+| Closed at continuum level? | **H1 formal yes.** The independent audit reproduces the state, equations, boundary/gauge data, phase/pigment fluxes, source budgets, pressure compatibility, and narrowed formal energy/work identity. |
+| Required project derivations | Gap-weighted chemical potential, local moving-gap pressure problem, and $\chi_b-p$ reduced-model work term; independently reproduced in the H audit. |
 | Formal invariants | Gap volume; phase and pigment source budgets; summed phase/gap closure; mixture-mass budget. |
-| Energy accounting | Darcy drag and phase diffusion dissipate; body, plate, and material exchange supply recorded work. |
-| Remaining mathematical questions | Well-posedness under local $b$; regularity needed for the formal identity; admissible slope/rate envelope; viscosity interpolation sensitivity; neutral wall treatment; source-energy convention. |
-| Human specialist questions | Is the local parabolic closure valid for the intended $A_b,G_b,R_b$ envelope? Is the gap-conjugate derivation complete? Does a top/bottom capillary or wetting correction survive depth averaging even with no vertical ordering? |
-| Ready for discrete-invariant specification? | **Conditional yes, only after a specialist accepts or corrects the three project derivations above.** This is not bake-off eligibility or solver selection. |
+| Energy accounting | Darcy drag and phase diffusion dissipate in the formal model; body force, reduced gap work, and reduced material-exchange energy are recorded. Complete plate traction and physical source power are not claimed. |
+| Remaining mathematical questions | Well-posedness under local $b$; weak-chain-rule regularity; evidence-based amplitude/slope/rate envelope; viscosity interpolation sensitivity; top/bottom wetting/transverse curvature; physical plate traction; physical source-energy convention. |
+| Human specialist questions | Is the local parabolic closure valid for the intended $A_b,G_b,R_b$ envelope? What moving-wall, transverse-curvature, wetting, and physical-traction terms survive a consistent three-dimensional reduction? |
+| Ready for discrete-invariant specification? | **Yes under H1, within the narrowed formal contract.** This permits the next research specification only; it is not implementation authorization, bake-off eligibility, a numerical result, or solver selection. |
