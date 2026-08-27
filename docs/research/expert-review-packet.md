@@ -1,12 +1,36 @@
 # Digital Thin-Layer Cell Expert-Review Packet
 
-**Status:** Request for adversarial technical review; no solver selected
+**Status:** Completed historical review request; superseded for current apparatus and
+bake-off semantics by the cross-review decision; no solver selected
 **Review objective:** Find contradictions, missing physics, unfair comparisons, and
 architectural commitments that should be corrected before a disposable bake-off is
 designed
 **Out of scope:** Implementation approval, production architecture approval,
 benchmark certification, reviewer contact, and redistribution of reference images
 **Companion form:** [Expert-review response template](expert-review-response-template.md)
+
+## Post-review disposition
+
+This packet records the pre-decision question that produced two independent historical
+responses:
+
+- [Review A — apparatus/physics](reviews/review-a-apparatus-physics.md), commit
+  `4409597b39f48f5a4792a2fc1cdf3bc6eadb2389`
+- [Review B — numerical interface](reviews/review-b-numerical-interface.md), commit
+  `09e37ec15b852501398c6691d7a6d30ed5272931`
+
+Both concluded that blocking ambiguity prevented a fair bake-off. The
+[cross-review synthesis](cross-review-synthesis.md) and
+[ADR 0006](../adr/0006-closed-saturated-thin-gap-cell.md) select a Closed Saturated
+Thin-Gap Cell for the first backend. The current fair bake-off compares Candidates H
+and M in that one apparatus; see the revised [bake-off brief](solver-bakeoff-brief.md).
+
+The remaining body of this packet intentionally preserves the O1/O2/O3 alternatives,
+old A/B/C candidates, commands, and questions that the reviewers received. Those are
+historical review inputs, not current first-backend semantics. In particular, current
+Phase 0 is a physical clear liquid rather than an empty state; the first apparatus has
+no gas, reservoir, free surface, or non-volume-neutral gap change. The packet must not
+be used as implementation authorization or as the current bake-off specification.
 
 ## Project synopsis
 
@@ -41,17 +65,20 @@ criticism, not solver advocacy.
 ## Canonical project documents
 
 - [Pre-planning and research dossier](../../digital-liquid-light-preplanning-dossier.md)
+- [Cross-review synthesis and finding disposition](cross-review-synthesis.md)
+- [ADR 0006: Closed Saturated Thin-Gap Cell](../adr/0006-closed-saturated-thin-gap-cell.md)
 - [Compressed multiphase visual direction](../visual-direction.md)
 - [Visual reference manifest](visual-reference-manifest.md)
-- [Solver bake-off brief](solver-bakeoff-brief.md)
+- [Revised H/M solver bake-off brief](solver-bakeoff-brief.md)
 - [Staged roadmap](../roadmap.md)
 - [Architecture boundary](../architecture.md)
 - [Materials and optics boundary](../materials-and-optics.md)
 - [Review response template](expert-review-response-template.md)
+- [Historical Review A](reviews/review-a-apparatus-physics.md)
+- [Historical Review B](reviews/review-b-numerical-interface.md)
 
-`OPEN DECISION` Reviewers should treat these as proposals that may conflict, not as an
-approved specification. Where this packet paraphrases them, the linked documents remain
-the canonical record of current project intent.
+The synthesis, ADR, revised bake-off, architecture, and roadmap are the canonical current
+record. This packet remains the canonical historical record of what was reviewed.
 
 ## Claim legend
 

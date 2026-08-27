@@ -40,6 +40,17 @@ Editable configuration defaults to `assets/`. Override it with `LIQUID_LIGHT_ASS
 
 ## Direction and status
 
-The intended hardware direction is a single discrete desktop GPU, with portable wgpu limits and a mobile-balanced profile shaping later work. RTX 3090 numbers are reference targets only and are unmeasured here. The immediate next milestone is a GPU-resident 2D incompressible-fluid slice: velocity advection, forces, divergence, pressure projection, pigment transport, and timestamped GPU measurements. Later research may explore height fields, 3D volumes, and FLIP/APIC hybrids.
+The intended hardware direction is one desktop GPU with portable `wgpu` limits. No
+solver or performance result exists yet. [ADR 0006](docs/adr/0006-closed-saturated-thin-gap-cell.md)
+selects a closed, saturated, two-liquid, variable-gap apparatus for the first research
+backend; it does not select the solver family. The next bounded task is a mathematical
+specification of Candidate H and Candidate M, followed by a separate invariant and
+diagnostic specification. Production solver implementation remains frozen.
 
-See [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), and [performance protocol](docs/performance.md). Licensing is intentionally undecided; no license is granted by this repository at present.
+Canonical planning: [pre-planning dossier](digital-liquid-light-preplanning-dossier.md),
+[cross-review synthesis](docs/research/cross-review-synthesis.md),
+[apparatus ADR](docs/adr/0006-closed-saturated-thin-gap-cell.md),
+[solver bake-off brief](docs/research/solver-bakeoff-brief.md),
+[architecture](docs/architecture.md), [roadmap](docs/roadmap.md), and
+[performance protocol](docs/performance.md). Licensing is intentionally undecided; no
+license is granted by this repository at present.
