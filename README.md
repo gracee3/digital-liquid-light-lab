@@ -43,14 +43,20 @@ Editable configuration defaults to `assets/`. Override it with `LIQUID_LIGHT_ASS
 The intended hardware direction is one desktop GPU with portable `wgpu` limits. No
 solver or performance result exists yet. [ADR 0006](docs/adr/0006-closed-saturated-thin-gap-cell.md)
 selects a closed, saturated, two-liquid, variable-gap apparatus for the first research
-backend; it does not select the solver family. The next bounded task is a mathematical
-specification of Candidate H and Candidate M, followed by a separate invariant and
-diagnostic specification. Production solver implementation remains frozen.
+backend; it does not select the solver family. The bounded continuum work now consists
+of a [common contract](docs/research/mathematics/common-continuum-contract.md),
+[Candidate H](docs/research/mathematics/candidate-h-continuum-spec.md),
+[Candidate M](docs/research/mathematics/candidate-m-continuum-spec.md), and a
+[specialist checklist](docs/research/mathematics/mathematical-review-checklist.md).
+H is conditionally specified; M retains an explicit depth-averaging blocker. Production
+solver implementation and the discrete-invariant task remain frozen until the stated
+continuum prerequisites are resolved.
 
 Canonical planning: [pre-planning dossier](digital-liquid-light-preplanning-dossier.md),
 [cross-review synthesis](docs/research/cross-review-synthesis.md),
 [apparatus ADR](docs/adr/0006-closed-saturated-thin-gap-cell.md),
 [solver bake-off brief](docs/research/solver-bakeoff-brief.md),
+[continuum mathematics](docs/research/mathematics/common-continuum-contract.md),
 [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), and
 [performance protocol](docs/performance.md). Licensing is intentionally undecided; no
 license is granted by this repository at present.

@@ -23,6 +23,16 @@ gap admissibility, materials, wall assumptions, forcing, initial data, and candi
 native unknowns. Do not implement a solver. Exit: specialist-criticizable mathematical
 specification with no ordinary constant-depth continuity shortcut.
 
+Current research record: the [common continuum contract](research/mathematics/common-continuum-contract.md),
+[Candidate H specification](research/mathematics/candidate-h-continuum-spec.md),
+[Candidate M specification](research/mathematics/candidate-m-continuum-spec.md), and
+[specialist checklist](research/mathematics/mathematical-review-checklist.md) bound the
+Stage 1 question. H is conditionally closed pending specialist review of its project
+derivations. M is not closed: a single depth integration must reconcile the gapwise
+profile, inertia, drag, moving-wall terms, and kinetic-plus-interface energy. Stage 1
+therefore remains open, and Stage 2 must not begin for M by treating that blocker as a
+discretization choice.
+
 ## 2 — Discrete invariant and diagnostic specification
 
 Entry: continuum candidates are bounded. Define formulation-neutral evidence for
