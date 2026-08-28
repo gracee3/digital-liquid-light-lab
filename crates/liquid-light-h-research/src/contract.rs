@@ -13,7 +13,7 @@ pub struct ResearchError {
 }
 
 impl ResearchError {
-    pub(crate) fn new(reason: &'static str, detail: impl Into<String>) -> Self {
+    pub fn new(reason: &'static str, detail: impl Into<String>) -> Self {
         Self {
             reason,
             detail: detail.into(),
