@@ -9,11 +9,11 @@ levels are fixed by [H time coupling and solves](h-time-coupling-and-solves.md).
 document demonstrates what follows in exact discrete algebra and defines what a computed
 run must measure when algebraic solves and arithmetic are inexact.
 
-The demonstrations use schedule R and abbreviate
+The demonstrations use corrected schedule R and abbreviate
 
 $$
-F=F^m,\quad \mu=\overline\mu^m,\quad p=p^m,\quad
-\chi_b=\overline\chi_b^m,\quad S_i=S_i^m.
+F=F^m,\quad \mu=\overline\mu^Q,\quad p=p^m,\quad
+\chi_b=\overline\chi_b^Q,\quad S_i=S_i^m.
 $$
 
 Every statement assumes an admitted positive gap, symmetric positive $K_f$, nonnegative
@@ -22,11 +22,13 @@ assert pointwise phase or pigment bounds.
 
 ## 1. Global gap-volume compatibility
 
-The discrete prescribed history is permitted only if every interval satisfies
+The discrete prescribed history is permitted only if every interval carries the
+certified cell-volume increments from the state specification and satisfies
 
 $$
 \boxed{
-\langle1,b^{n+1}-b^n\rangle_C=0.
+\sum_C\Delta V_C^n
+=\langle1,b^{n+1}-b^n\rangle_C=0.
 }
 $$
 
@@ -36,10 +38,12 @@ $$
 \langle1,b^N\rangle_C=\langle1,b^0\rangle_C
 $$
 
-for every permitted history, not only for a completed actuation cycle. The reference
-test traces build their spatial shape with an exactly zero discrete weighted mean. An
-arbitrary sampled continuum function whose analytic integral is zero is not automatically
-a permitted discrete trace; its cell-average sum must pass before a pressure solve.
+for every permitted history, not only for a completed actuation cycle. Here the endpoint
+difference is the canonical stored increment $\Delta V_C^n/|C|$. The deterministic
+dependent-cell construction stores the nondependent sum $S^\dagger$ and its exact sign
+reverse, so the pressure right side consumes the same zero-sum arithmetic certificate.
+An arbitrary sampled continuum function whose analytic integral is zero is not
+automatically permitted, and a numerical tolerance cannot certify a nonzero sum.
 
 If exact moving-gap continuity holds cellwise,
 
@@ -57,18 +61,25 @@ Each interior face occurs twice with opposite signs and each perimeter flux is z
 $\langle1,D_hF\rangle_C=0$. The pressure compatibility condition is therefore necessary,
 and the finite-volume continuity equation cannot create or destroy the missing volume.
 
-An incompatible history is rejected. Subtracting a mean inside the pressure solve would
-change the commanded apparatus trace and is prohibited.
+An incompatible history is rejected. The recorded trace compiler may alter a requested
+endpoint only through the provenance-visible dependent-volume correction, followed by
+positivity and smoothness rechecks. If that correction fails, the command is rejected;
+subtracting a mean inside the pressure solve is prohibited.
 
 ## 2. Exact local moving-gap continuity
 
-The accepted pressure/flux block must satisfy in every cell
+Let $B_h=M_CD_h$. The bordered pressure/flux block uses the integrated residual
 
 $$
 \boxed{
-r_{b,C}=\delta_tb_C+(D_hF)_C=0.
+(r_b^V)_C=\frac{\Delta V_C}{\Delta t}+(B_hF)_C+|C|\lambda_p=0.
 }
 $$
+
+Exact compatibility and the gauge block imply $\lambda_p=0$, so every accepted step
+therefore satisfies the physical continuity equation
+$\delta_tb+D_hF=0$ cellwise after division by $|C|$. A nonzero computed $\lambda_p$
+is not tolerated as a uniform leakage term; it fails the bordered-multiplier residual.
 
 The volume change over cell $C$ is
 
@@ -79,9 +90,9 @@ $$
 
 which is the finite-volume control-volume statement without a pointwise approximation
 to $\nabla\cdot F$. It uses the same accepted $F_f$ subsequently stored in both phase
-fluxes. In computation, $r_b$ is retained as a field as well as reduced norms; reporting
-only its global sum is insufficient because local positive and negative defects can
-cancel.
+fluxes. In computation, $r_b^V$ and $M_C^{-1}r_b^V$ are retained as fields as well as
+reduced norms; reporting only their global sum is insufficient because local positive
+and negative defects can cancel.
 
 ## 3. Summed phase closure by construction
 
@@ -234,9 +245,21 @@ $$
 Using $c\widehat\phi_iF$ instead would leave the untransported amount
 $\pm c j$ and fails even if the global pigment inventory happens to remain constant.
 
-When $q_i=0$, admissibility requires $a_{ik}=0$ and the carrier diffusion coefficient
-vanishes. There is no silent concentration value, cross-phase transfer, or replacement
-carrier.
+This proof applies only after fixed-support admission. On active cells,
+$q_i^n,q_i^{n+1}\ge q_{i,\rm pig}^{\min}>0$, so every concentration quotient and
+coefficient is defined. On persistent-zero cells, $q_i^n=q_i^{n+1}=a_{ik}^n
+=a_{ik}^{n+1}=0$, sources vanish, and every incident $F_i,H_{ik}$ is zero. The active
+face graph therefore has no flux into the eliminated zero cells, and summing the active
+balances gives the same global inventory identity without a missing interface term.
+
+A cell entering or leaving exact zero, a carrier in $(0,q_{i,\rm pig}^{\min})$, a
+negative carrier, an unsupported old amount, a nonzero zero-cell source, or a nonzero
+incident carrier flux rejects the complete step before pigment assembly. Thus no
+accepted support transition can invent or discard pigment. This first rule is
+deliberately restrictive; it does not claim a conservative support-changing method.
+There is no silent concentration value, epsilon division, cross-phase transfer, or
+replacement carrier. If pigment is deferred in the earliest slice, this invariant is
+reported **not evaluated**.
 
 ## 7. Zero boundary contribution
 
@@ -263,26 +286,42 @@ Corner handling adds no face and therefore no hidden corner contribution.
 
 ## 8. Pressure solvability and gauge invariance
 
-The pressure equation is
+The pressure/gauge equation is assembled in integrated cell-volume-rate units:
 
 $$
-A_{K,h}p
-=-\delta_tb+D_h\left[K_f(\widehat\phi G_h\mu-f)\right],
-\qquad A_{K,h}=-D_h(K_fG_h).
+\begin{bmatrix}\widetilde A_{K,h}&M_C\mathbf1\\\mathbf1^TM_C&0\end{bmatrix}
+\begin{bmatrix}p\\\lambda_p\end{bmatrix}
+=\begin{bmatrix}
+-\Delta V/\Delta t+B_h\left[K_f(\widehat\phi G_h\mu-f)\right]\\0
+\end{bmatrix},
+\qquad \widetilde A_{K,h}=-B_h(K_fG_h).
 $$
 
-Its right side has mean
+Its integrated right side has sum
 
 $$
--\langle1,\delta_tb\rangle_C
-+\left\langle1,D_h[K_f(\widehat\phi G_h\mu-f)]\right\rangle_C=0
+-\sum_C\Delta V_C/\Delta t
++\mathbf1^TB_h[K_f(\widehat\phi G_h\mu-f)]=0
 $$
 
 for an admitted trace. As fixed in the pressure specification, the split divergence is
 assembled on the active interior faces and therefore cancels pairwise; the physical
-combined boundary flux is prescribed zero. $A_{K,h}$ is symmetric positive
-semidefinite, and its nullspace on the connected grid is exactly the constants. The
-mean-zero gauge therefore supplies a unique pressure in the quotient space.
+combined boundary flux is prescribed zero. $\widetilde A_{K,h}=M_CA_{K,h}$ represents
+the same cell-inner-product-symmetric positive-semidefinite operator, and its nullspace
+on the connected grid is exactly the constants. The
+bordered matrix is nonsingular on this one-nullspace problem and the lower row supplies
+the area-weighted mean-zero pressure.
+
+Multiplying the upper block by $\mathbf1^T$ gives
+
+$$
+\lambda_p|\Omega|
+=-\sum_C\Delta V_C/\Delta t=0.
+$$
+
+Thus $\lambda_p=0$ for the certified input and the upper block reduces to the physical
+pressure equation without dropping a row. This proves both pressure solvability and the
+absence of a hidden uniform continuity source.
 
 For any spatial constant $c$,
 
@@ -304,13 +343,17 @@ The gauge test must compare fluxes and work, not raw pressure arrays.
 
 ## 9. Fixed-gap energy decay
 
-The AVF chain rule gives
+At time-independent $b$, Schedule R uses the polynomial divided difference
+$\mathcal D_W$ for the quartic bulk energy and the midpoint derivative for the
+quadratic gradient energy. Therefore, in exact real algebra,
 
 $$
 \frac{E_h^{n+1}-E_h^n}{\Delta t}
 =\langle\mu,\delta_tq_1\rangle_C
-+\langle\chi_b,\delta_tb\rangle_C.
 $$
+
+There is no numerical AVF quadrature in this branch and $\delta_tb=0$. The potential is
+fixed throughout the step.
 
 Testing the Phase 1 equation with $\mu$ yields
 
@@ -361,12 +404,35 @@ E_h^{n+1}-E_h^n
 }
 $$
 
-This is the selected scheme's exact-discrete algebra, not a claim that an unconverged
-nonlinear solve, quadrature approximation, or another schedule decays energy.
+This is the selected scheme's exact-discrete algebra, not a transferred published
+theorem and not a claim that an unconverged nonlinear solve or another schedule decays
+energy. In floating arithmetic, the direct endpoint energy, polynomial chain check,
+and equation residuals are all retained. A step reports nonincrease only if
+
+$$
+E_h^{n+1}-E_h^n
++\Delta t(D_H+D_\phi)
+$$
+
+lies within the preregistered signed residual allowance and no positive energy increase
+exceeds that allowance. Near rest, equality within the calibrated arithmetic floor is
+reported instead of strict decay.
 
 ## 10. Moving-gap energy/work residual
 
-Keeping every term in the preceding derivation gives
+For moving gap, let $\mu=\overline\mu^Q$ and
+$\chi_b=\overline\chi_b^Q$ be the accepted composite-quadrature derivatives and define
+the signed energy defect
+
+$$
+\delta_{\rm chain}^Q
+=E_h^{n+1}-E_h^n
+-\langle\mu,q_1^{n+1}-q_1^n\rangle_C
+-\langle\chi_b,\Delta b^n\rangle_C.
+$$
+
+Positive means the direct endpoint energy increase exceeds the quadrature-predicted
+increment. Keeping every term in the phase/Darcy derivation then gives
 
 $$
 \boxed{
@@ -376,7 +442,8 @@ $$
 +\|G_h\mu\|_{\beta,F}^2\\
 &=\langle f,F\rangle_F
 +\langle\chi_b-p,\delta_tb\rangle_C
-+\langle\mu,S_1\rangle_C.
++\langle\mu,S_1\rangle_C
++\frac{\delta_{\rm chain}^Q}{\Delta t}.
 \end{aligned}}
 $$
 
@@ -390,24 +457,51 @@ W_b=\langle\chi_b-p,\delta_tb\rangle_C,
 W_S=\langle\mu,S_1\rangle_C.
 $$
 
-The computed signed budget residual is
+The raw and defect-corrected signed budget residuals are
 
 $$
 \boxed{
-r_E=\frac{E_h^{n+1}-E_h^n}{\Delta t}
+r_E^{\rm raw}=\frac{E_h^{n+1}-E_h^n}{\Delta t}
 +D_H+D_\phi-W_f-W_b-W_S,
 }
 $$
 
+$$
+\boxed{
+r_E^{\rm corrected}=r_E^{\rm raw}
+-\frac{\delta_{\rm chain}^Q}{\Delta t}.
+}
+$$
+
 where $D_H=\|F\|_{K^{-1},F}^2$ and
-$D_\phi=\|G_h\mu\|_{\beta,F}^2$. Report $r_E$ and its components at every step and
-integrated over the trace. A nonzero AVF quadrature chain defect is separately reported,
-not reassigned to $W_b$.
+$D_\phi=\|G_h\mu\|_{\beta,F}^2$. For exactly solved quadrature equations,
+$r_E^{\rm raw}=\delta_{\rm chain}^Q/\Delta t$ and
+$r_E^{\rm corrected}=0$. Both residuals, the signed defect in J and J/s, quadrature
+refinement history, and every physical component are reported stepwise and cumulatively.
+The corrected identity is exact by definition; the underlying moving-gap AVF chain
+rule is not called exact when $\delta_{\rm chain}^Q\ne0$.
 
 No sign is required of $E_h^{n+1}-E_h^n$ while $b$ changes. The only required statement
-is closure of the formal reduced-model budget within the predeclared numerical threshold.
-$W_b$ is not complete physical plate traction or actuator power, and $W_S$ is not complete
-physical source energy.
+is closure of the defect-corrected formal reduced-model budget and independent
+subordination of $\delta_{\rm chain}^Q$ under their predeclared gates. $W_b$ is not
+complete physical plate traction or actuator power, and $W_S$ is not complete physical
+source energy.
+
+Potential is fixed during every Schedule R step. If a control boundary changes it
+between accepted states, the state is held fixed and the separate external-control
+entry is
+
+$$
+\boxed{
+\Delta\mathcal W_\Phi
+=\langle\rho_0b+\Delta\rho q_1,\Phi^+-\Phi^-\rangle_C.
+}
+$$
+
+The ledger order is potential jump, next gap/source admission, then the fixed-potential
+Schedule R step. The jump is not included in $W_b$ or $W_S$. When $\Delta\rho=0$, a
+common potential change contributes only the common-density control-energy offset and
+the corresponding pressure representation; it cannot drive relative phase transport.
 
 ## 11. Fixed-gap reduction
 
@@ -421,6 +515,16 @@ $$
 \mu_h=C_\Gamma\left[
 \frac{W'(\phi)}\ell-\ell L_h\phi
 \right]+\Delta\rho\Phi,
+$$
+
+and the fixed-gap time-discrete chemical unknown is exactly
+
+$$
+\overline\mu^{\rm fg}
+=C_\Gamma\left[
+\frac{\mathcal D_W(\phi^n,\phi^{n+1})}\ell
+-\ell L_h\phi^m
+\right]+\Delta\rho\Phi.
 $$
 
 and
@@ -459,17 +563,22 @@ The mandatory diagnostics are:
 | --- | --- |
 | Local moving-gap residual | $\varepsilon_b=\|\delta_tb+D_hF\|_C/[\|\delta_tb\|_C+\|D_hF\|_C+(B/T_r)|\Omega|^{1/2}]$ |
 | Gap inventory | $\varepsilon_V^n=|\langle1,b^n-b^0\rangle_C|/Q_r$ |
+| Exact trace certificate | Boolean equality $\sum_C\Delta V_C=S^\dagger-S^\dagger=0$ under the stored reduction; also report the raw-to-admitted dependent correction and endpoint-reconstruction roundoff separately |
 | Cell closure | $\varepsilon_\Sigma^\infty=\|q_0+q_1-b\|_{\infty,C}/B$ and $\varepsilon_\Sigma^1=\|q_0+q_1-b\|_{1,C}/Q_r$ |
 | Phase budget | $\varepsilon_{Q_i}^n=|\mathcal I_h(q_i^n)-\mathcal I_h(q_i^0)-\sum_{r<n}\Delta t_r\mathcal I_h(S_i^r)|/Q_r$ |
 | Mixture-mass budget | residual of $\Delta\mathcal I_h(b\rho)-\Delta\rho\sum\Delta t\mathcal I_h(S_1)$ divided by a declared positive mass scale |
 | Pigment budget | $\varepsilon_{A_{ik}}^n=|\mathcal I_h(a_{ik}^n)-\mathcal I_h(a_{ik}^0)-\sum\Delta t\mathcal I_h(R_{ik})|/A_{ik,r}$ |
-| Pressure compatibility | $|\langle1,\delta_tb\rangle_C|/[\|\delta_tb\|_{1,C}+(B/T_r)|\Omega|]$ |
+| Pressure compatibility diagnostic | $|\langle1,\delta_tb\rangle_C|/[\|\delta_tb\|_{1,C}+(B/T_r)|\Omega|]$; informative only, never a substitute for the exact certificate |
 | Pressure gauge | $|\langle1,p\rangle_C|/(P_r|\Omega|)$ |
-| Pressure equation | norm of the mean-free elliptic residual divided by the sum of its nondimensional assembled-term norms plus one reference norm |
+| Bordered multiplier | $|\lambda_p|/(B/T_r)$ |
+| Pressure equation | norm of the integrated bordered upper-row residual divided by the sum of its nondimensional assembled-term norms plus one reference norm |
+| Chemical equation | $\|R_\mu\|_C/[\|\overline\mu^Q\|_C+\|\mathcal Q_b\mu_h\|_C+P_r|\Omega|^{1/2}]$ |
 | Darcy equation | $\|K^{-1}F+G_hp+\widehat\phi G_h\mu-f\|_F/[(P_r/L)|\Omega|^{1/2}]$ after consistent nondimensionalization |
 | Carrier flux | $\|r_{H,ik}\|_F/[\|H_{ik}\|_F+\|c^{\rm up}F_i\|_F+\|\lambda G_hc\|_F+H_{ik,r}|\Omega|^{1/2}]$ |
-| Energy/work | $\varepsilon_E=|r_E|/[|\Delta E/\Delta t|+D_H+D_\phi+|W_f|+|W_b|+|W_S|+E_r/T_r]$ |
-| Chain rule | $|r_{\rm chain}|/[|\Delta E/\Delta t|+|\langle\mu,\delta_tq\rangle|+|\langle\chi_b,\delta_tb\rangle|+E_r/T_r]$ |
+| Raw energy/work | $|r_E^{\rm raw}|/[|\Delta E/\Delta t|+D_H+D_\phi+|W_f|+|W_b|+|W_S|+E_r/T_r]$ |
+| Defect-corrected energy/work | $|r_E^{\rm corrected}|/[|\Delta E/\Delta t|+D_H+D_\phi+|W_f|+|W_b|+|W_S|+|\delta_{\rm chain}^Q|/\Delta t+E_r/T_r]$ |
+| Chain defect | $|\delta_{\rm chain}^Q|/[|\Delta E|+|\langle\mu,\Delta q\rangle_C|+|\langle\chi_b,\Delta b^n\rangle_C|+E_r]$; retain its sign and J value |
+| Potential jump | direct endpoint-energy jump minus $\Delta\mathcal W_\Phi$, normalized by $|\Delta E_\Phi|+|\Delta\mathcal W_\Phi|+E_r$ |
 | Parasitic flux | $\|F\|_F/(F_r|\Omega|^{1/2})$ and $\|F\|_{\infty,F}/F_r$ |
 
 Each denominator contains a physical reference scale rather than machine epsilon. This
@@ -516,8 +625,12 @@ need not.
 Before each run and before each interval pressure solve, verify:
 
 - all $b_C^n$ and line states between endpoints are positive;
-- $\langle1,b^{n+1}-b^n\rangle_C$ satisfies the preregistered compatibility threshold;
-- the trace generator and discrete cell averages are recorded;
+- the stored certificate gives $\sum_C\Delta V_C=0$ exactly under its declared
+  reduction; a nonzero sum is rejection regardless of diagnostic tolerance;
+- the raw requested trace, dependent cell, signed balancing correction, admitted trace,
+  reduction certificate, and discrete cell averages are recorded;
+- positivity, amplitude, slope, rate, and smoothness are rechecked after balancing; a
+  failed dependent correction is not moved, clipped, or mean-subtracted;
 - the endpoints required to be at rest have zero interval rate;
 - discrete amplitude $A_b$, slope $\|G_hb\|_\infty$, and rate
   $\|\delta_tb\|_\infty$ remain inside the declared evidence envelope;
@@ -536,14 +649,20 @@ new trace ID and provenance.
 
 The accepted state is all-or-nothing. The step acceptance sequence is:
 
-1. gap trace passes admission and compatibility;
-2. all nonlinear/linear block residuals pass before iteration limits;
-3. pressure gauge, local continuity, phase balance, and discrete-gradient relation pass;
-4. no value or coefficient is nonfinite or outside its required algebraic domain;
-5. phase and pigment bounds/support diagnostics are evaluated on the unaltered candidate
-   state;
-6. energy/work and source/inventory ledgers pass their applicable gates; and
-7. either the whole state is committed or the exact previous state is retained and the
+1. any potential control jump occurs at fixed accepted state and its exact
+   $\Delta\mathcal W_\Phi$ entry passes;
+2. the gap trace passes exact certificate, positivity, and smooth/slow admission;
+3. all square nonlinear residuals and quadrature refinement pass before their limits;
+4. pressure gauge, bordered multiplier, local continuity, phase balance, derived face
+   definitions, and discrete-gradient relation pass;
+5. no phase-block value or coefficient is nonfinite or outside its required algebraic
+   domain;
+6. for every enabled pigment, carrier bounds and the fixed-support partition pass
+   **before** any pigment quotient or matrix is assembled;
+7. every active-set pigment solve and its inventory/bound diagnostics pass on the
+   unaltered candidate;
+8. raw/defect-corrected energy-work, source, potential, and inventory ledgers pass; and
+9. either the whole state is committed or the exact previous state is retained and the
    failure propagates.
 
 Silent clipping is never a recovery. A future conservative limiter or redistribution is
@@ -554,13 +673,14 @@ effect on $q_0+q_1=b$, pigment support, and the energy/work residual before and 
 
 | Gate family | Pass evidence | Failure interpretation |
 | --- | --- | --- |
-| Trace/gap | admitted smooth history; compatibility and local $r_b$ pass | input regime, trace generation, pressure, or shared-flux failure, kept distinct |
+| Trace/gap | exact stored certificate plus admitted smooth history; $\lambda_p$ and local $M_C^{-1}r_b^V$ pass | input regime, trace construction, pressure, or shared-flux failure, kept distinct |
 | Phase closure/inventory | both closure norms and both source-corrected inventories pass | discretization/solve/correction failure; appearance cannot offset it |
-| Pressure | compatibility, native residual, mean gauge, and shifted-gauge flux/work comparison pass | incompatible input or pressure/nullspace failure |
-| Bounds/support | extrema, violation amounts, carrier support, and correction ledger satisfy preregistered rule | numerical bound/support failure; no clipping pass |
-| Pigment | source-corrected inventory and complete carrier-flux defect pass | pigment discretization or carrier inconsistency |
+| Pressure | exact certificate, bordered residual/multiplier, mean gauge, and shifted-gauge flux/work comparison pass | incompatible input or pressure/nullspace failure |
+| Bounds/support | extrema, violation amounts, and fixed-support pre-assembly admission satisfy the preregistered rule | numerical bound/support failure; no clipping or undefined quotient |
+| Pigment | fixed active set, source-corrected inventory, and complete carrier-flux defect pass; or explicitly not evaluated when deferred | pigment domain, discretization, or carrier inconsistency |
 | Fixed-gap energy | every accepted unforced/source-free step is nonincreasing within the decomposed residual gate | method/solve/chain failure; an occasional later decrease does not repair a growing step |
-| Moving-gap work | signed stepwise and cumulative reduced-model budget closes; no monotonicity required | chain, pressure work, coupling, solver, or trace-accounting failure |
+| Moving-gap work | signed defect is subordinate and the defect-corrected stepwise/cumulative budget closes; no monotonicity required | quadrature chain, pressure work, coupling, solver, or trace-accounting failure |
+| Potential control | every between-step jump matches $\Delta\mathcal W_\Phi$ and the next solve keeps $\Phi$ fixed | control ordering or external-work accounting failure |
 | Equilibrium/rest | parasitic flux, state drift, energy drift, and nonfinite diagnostics pass | numerical equilibrium or stopping failure |
 | Refinement/sensitivity | declared observables and residuals show a bounded, interpretable trend | not resolved; do not claim a meaningful droplet/filament scale |
 | Failure propagation | incompatible, nonfinite, or unconverged step commits no partial state and produces reason-coded evidence | implementation-control failure |
@@ -569,3 +689,20 @@ Possible statuses are **pass**, **fail**, **not evaluated**, **not applicable**,
 resolved**. Missing evidence is never a pass. Gate results are numerical evidence only
 for the recorded grid, time step, precision, schedule, tolerances, parameters, commit,
 and hardware/software stack; they are not production or physical-apparatus validation.
+
+## 17. Independent manufactured-solution gate
+
+The nontrivial manufactured fixture in
+[Test 18](h-reference-test-specification.md#21-test-18--independent-manufactured-solution)
+is mandatory for correction closure. Its analytic continuum fields and force/source
+oracle are generated independently of $G_h,D_h,I_h$ and the Schedule R residual. The
+gate requires separate phase, chemical-potential, pressure-modulo-gauge, face-flux, and
+continuity errors; at least three spatial levels and multiple time steps; and the
+expected second-order trends only after solver, temporal/spatial, and quadrature errors
+are independently subordinated.
+
+The exact discrete identity fixtures remain separate. Manufactured convergence cannot
+prove bitwise conservation or SBP, while self-consistent conservation/energy tests can
+pass a paired sign or indexing error. Closure requires both families. Failure to
+separate solver tolerance, time error, space error, and $\delta_{\rm chain}^Q$ is **not
+resolved**, not an order pass.

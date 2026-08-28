@@ -127,7 +127,7 @@ $$
 g_\pm(x)=\exp\left(-\frac{|x-x_\pm|^2}{2\sigma^2}\right).
 $$
 
-After cell averaging, construct
+After cell averaging, construct the requested smooth shape
 
 $$
 \widetilde\psi_C=(g_+)_C
@@ -136,8 +136,16 @@ $$
 \psi_C=\frac{\widetilde\psi_C}{\|\widetilde\psi\|_{\infty,C}}.
 $$
 
-Thus $\mathcal I_h(\psi)=0$ on each grid by the declared weighted construction. For
-$0\le t\le T_a=1$, define
+The analytic intention is $\mathcal I_h(\psi)=0$ on each grid, but this ratio alone is
+not the finite-arithmetic pressure certificate. For every interval, the trace compiler
+forms the requested cell-volume increments, uses the predeclared dependent cell
+$C^\dagger$ containing $x_-$ (ties resolved by lowest lexicographic index), stores the
+nondependent sum and its sign reverse, and emits the exact certificate described in the
+[state specification](h-discrete-state-and-operators.md#81-certified-stored-gap-increment).
+The admitted endpoint, signed dependent correction, and raw request retain distinct
+trace IDs. Positivity and smoothness are rechecked after correction.
+
+For $0\le t\le T_a=1$, define
 
 $$
 s(t)=\sin^2(\pi t/T_a),
@@ -147,9 +155,10 @@ b_C(t)=1+A_b s(t)\psi_C,
 $$
 
 $s(0)=s(1)=s'(0)=s'(1)=0$ and $b\ge0.95$. One lobe presses while the other lifts, and
-the gap returns to its initial value. This formula still must pass the H amplitude,
-slope, rate, shallow-gap, and low-inertia admission checks; numerical smoothness does
-not by itself prove physical validity.
+the gap returns to its initial value. This formula is the requested path; each admitted
+discrete interval is the certified stored increment derived from it. The corrected path
+still must pass the H amplitude, slope, rate, shallow-gap, and low-inertia admission
+checks; numerical smoothness does not by itself prove physical validity.
 
 ### 2.4 Compact conservative exchange source
 
@@ -193,8 +202,11 @@ c_{1k}(x,y)=\frac14
 a_{1k}=q_1c_{1k}.
 $$
 
-The other phase carries no copy of this pigment. When $q_1=0$, set $a_{1k}=0$ and treat
-the concentration only as the declared zero extension for flux evaluation.
+The other phase carries no copy of this pigment. A pigment-enabled run also declares
+$q_{1,\rm pig}^{\min}$ through the threshold-calibration process. The only valid
+zero-carrier state is $(q_1,a_{1k})=(0,0)$, and no quotient is evaluated there. The
+fixed-support rules determine whether the zero cell is eliminated or the step is
+rejected.
 
 ## 3. Required output bundle
 
@@ -205,8 +217,14 @@ Every test retains:
 - native linear/nonlinear residual histories and iteration counts;
 - local continuity, phase, Darcy, pressure, chemical, carrier-flux, chain, and energy
   residuals;
-- $E_h,D_H,D_\phi,W_f,W_b,W_S$ separately;
-- pressure compatibility and gauge;
+- $E_h,D_H,D_\phi,W_f,W_b,W_S$, $\delta_{\rm chain}^Q$,
+  $r_E^{\rm raw}$, and $r_E^{\rm corrected}$ separately;
+- exact gap certificates, raw/admitted trace IDs, balancing corrections, pressure
+  compatibility, gauge, and $\lambda_p$;
+- quadrature panel/refinement histories and every between-step potential jump with
+  $\Delta\mathcal W_\Phi$;
+- active/persistent-zero carrier sets, rejected support transitions, and eliminated
+  pigment rows;
 - all retries/rejected steps with the pre-retry state identity; and
 - conservative snapshots needed for cross-grid restriction at declared observation
   times.
@@ -269,6 +287,21 @@ Pass interpretation: material/flux trajectories agree at the deterministic compa
 floor, and the two pressure representations have exactly the declared relation. Any
 relative phase response to matched-density tilt fails the continuum semantics.
 
+Add a control-boundary subcase at an accepted state: hold $b,q_i,a_{ik}$ fixed, change
+$\Phi_0\to\Phi_g$, evaluate both endpoint energies independently, and record
+
+$$
+\Delta\mathcal W_\Phi
+=\langle\rho_0b+\Delta\rho q_1,\Phi_g-\Phi_0\rangle_C.
+$$
+
+No Schedule R iteration or material exchange occurs during the jump. Then run the next
+step with $\Phi_g$ fixed at every residual and quadrature evaluation. Repeat the reverse
+jump. The energy jumps must match their signed control-work entries and cancel on the
+frozen round trip. In the density-matched pair, the subsequent relative phase/flux
+trajectory remains the null result above. Treating an in-step interpolated $\Phi$ as
+free or folding this jump into $W_b$ fails the test.
+
 ## 7. Test 4 — volume-neutral paired press/lift
 
 Use the gap history in section 2.3, uniform $\phi=\phi_c$, zero source/force, and
@@ -276,15 +309,16 @@ constant supported pigment concentration. Run the full $0\le t\le1$ cycle.
 
 Measure:
 
-- discrete gap volume and compatibility at every step;
-- local $r_b$;
+- the exact stored gap-volume certificate and raw/admitted correction at every step;
+- local $r_b^V$ and $M_C^{-1}r_b^V$;
 - $q_i-\alpha_i b$ for both phases;
 - phase and pigment inventories;
 - boundary flux;
 - pressure gauge; and
 - final return error after $b$ returns to one.
 
-Pass interpretation: exact shared-flux algebra keeps $\phi$ and concentration uniform
+Pass interpretation: the certificate is exact before every solve and the bordered
+multiplier converges to zero. Exact shared-flux algebra keeps $\phi$ and concentration uniform
 while $q_i$ and $a_{ik}$ follow the local carrier amount. Dissipation may prevent a
 general structured phase field from returning after a cycle, but this uniform fixture
 has no chemical gradient and isolates the kinematics.
@@ -292,8 +326,9 @@ has no chemical gradient and isolates the kinematics.
 ## 8. Test 5 — pressure compatibility and admissible history
 
 Use the same admitted $b(t)$, uniform $\phi_c$, and zero differential force. At every
-step form the pressure right side independently and retain its weighted sum before the
-solve. Solve with mean-zero gauge and reconstruct $F$.
+step verify the stored $\Delta V$ certificate, form the pressure right side
+independently from that same increment, and retain its weighted sum before the solve.
+Solve the bordered system and reconstruct $F$.
 
 Negative control: create a distinct trace ID
 
@@ -301,12 +336,17 @@ $$
 b_{\rm bad}(t)=b(t)+10^{-3}t
 $$
 
-in fixture units. It has nonzero global volume rate and must be rejected before pressure
-iteration.
+in fixture units. Its analytic/requested volume change is nonzero, so it is not eligible
+for a construction-roundoff balance. If the trace compiler evaluates a dependent-cell
+correction for diagnostics, it must record that new actuation and reject it under the
+correction-provenance/smoothness gate; it may not silently relabel the request as a
+paired trace. No pressure iteration occurs.
 
-Pass interpretation: the admissible right side is mean-free and its pressure/continuity
-residuals pass; the negative control returns an incompatibility reason with signed missing
-volume and commits no state. “Solver converged” on the bad trace is a failure.
+Pass interpretation: the admissible certificate is exactly zero-sum, its independently
+assembled right side is mean-free, $\lambda_p$ converges to zero, and the pressure/
+continuity residuals pass. The negative control returns an incompatibility/provenance
+reason with signed missing volume and commits no state. A tolerance-only pass or
+“solver converged” on the bad trace is a failure.
 
 ## 9. Test 6 — phase-inventory conservation
 
@@ -359,27 +399,46 @@ Measure:
 Counterfactual diagnostic: evaluate, without advancing state, the residual produced by
 omitting $c^{\rm up}j$. It must be nonzero wherever phase diffusion transports pigment.
 
-Pass interpretation: the actual update uses complete $F_1$, conserves inventory, and
-creates no unsupported/cross-carrier pigment within the preregistered rule. A zero global
-drift alone is insufficient.
+Also run four fixed-support/domain subcases before any pigment matrix assembly:
+
+1. **Persistent zero:** use pure Phase 0, $q_1^n=q_1^{n+1}=a_{1k}^n=0$, zero
+   $R_{1k}$, and zero incident $F_1$. The Phase 1 pigment row is eliminated,
+   $a_{1k}^{n+1}=0$, and no quotient is evaluated.
+2. **Unsupported amount:** set one diagnostic-copy zero-carrier cell to
+   $a_{1k}^n>0$. The step rejects with the amount and cell recorded.
+3. **Support transition or near-zero active carrier:** prescribe a diagnostic-copy
+   carrier endpoint outside both $\mathcal A_1$ and $\mathcal Z_1$. The step rejects
+   before division; no epsilon denominator or clipping appears.
+4. **Absent-carrier injection/flux:** on a persistent-zero cell, separately request
+   nonzero $R_{1k}$ and nonzero incident $F_1$. Each request rejects and commits no
+   pigment or phase state.
+
+Pass interpretation: the active-set update uses complete $F_1$, conserves inventory,
+and creates no unsupported/cross-carrier pigment. The persistent-zero subcase executes
+without a quotient; every invalid/support-changing subcase rejects atomically before
+assembly. A zero global drift alone is insufficient. If the earliest research slice
+defers pigment, all of Test 8 is **not evaluated**, not passed.
 
 ## 12. Test 9 — fixed-gap free-energy decay
 
 Use fixed $b=1$, $\phi_s$, zero source/nonconservative force, fixed $\Phi$, and no
 pigment. Run schedule R on the time-step family.
 
-At each accepted step measure
+At each accepted step evaluate the closed polynomial $\mathcal D_W$ and midpoint
+gradient derivative, then measure
 
 $$
 \Delta E_h+\Delta t(D_H+D_\phi)
 $$
 
-and its decomposition into chain, Darcy, phase, and nonlinear solve residuals.
+and its decomposition into direct fixed-gap polynomial-chain, Darcy, phase, and
+nonlinear solve residuals. No moving-gap line quadrature is permitted in this test.
 
-Pass interpretation: $E_h$ is nonincreasing step by step within the preregistered
-decomposed residual gate, both dissipations are nonnegative, and the cumulative residual
-closes. An energy-stable claim for schedule S or D requires its own proof/gate; it cannot
-inherit this result.
+Pass interpretation: the polynomial/quadratic chain identity reaches its calibrated
+roundoff/solve floor, $E_h$ is nonincreasing step by step under the signed residual gate,
+both dissipations are nonnegative, and the cumulative residual closes. At rest, equality
+within the floor is the expected result. An energy-stable claim for schedule S or D
+requires its own proof/gate; it cannot inherit this result.
 
 ## 13. Test 10 — moving-gap work budget
 
@@ -390,15 +449,21 @@ $$
 \Delta E_h/\Delta t,
 \quad D_H,\quad D_\phi,\quad
 W_b=\langle\chi_b-p,\delta_tb\rangle_C,
-\quad r_E,
+\quad \delta_{\rm chain}^Q/\Delta t,
+\quad r_E^{\rm raw},\quad r_E^{\rm corrected},
 $$
 
-with pressure and $\chi_b$ components reported separately.
+with pressure and $\chi_b$ components, Gauss--Legendre panel refinements, and derivative
+differences reported separately. Repeat at least one interval with a stricter quadrature
+gate to show the chain defect changes independently of the physical work terms.
 
-Pass interpretation: the signed reduced-model budget closes. Energy may rise while the
-plates do positive formal work and need not return after the cycle because dissipation
-and phase evolution are present. No physical plate-force, actuator-power, or monotonic-
-actuation claim is allowed.
+Pass interpretation: the signed **defect-corrected** reduced-model budget closes and the
+separately signed chain defect is subordinate to its frozen gate. The raw residual need
+not be zero; for exactly solved quadrature equations it equals
+$\delta_{\rm chain}^Q/\Delta t$. Energy may rise while the plates do positive formal
+work and need not return after the cycle because dissipation and phase evolution are
+present. No exact moving-gap AVF-chain, physical plate-force, actuator-power, or
+monotonic-actuation claim is allowed.
 
 ## 14. Test 11 — circular inclusion and parasitic flux
 
@@ -487,7 +552,7 @@ declared band is **not resolved** and earns no morphology or microdroplet claim.
 
 ## 18. Test 15 — nonfinite detection and solver-failure propagation
 
-This test has three deterministic subcases:
+This test has five deterministic subcases:
 
 1. In a diagnostic copy of the Test 1 input, place one nonfinite value at cell $C_{0,0}$.
    Pre-step validation must report variable, cell, and time and invoke no solver.
@@ -495,6 +560,10 @@ This test has three deterministic subcases:
    pressure iteration.
 3. Run Test 9 with a deliberately insufficient declared nonlinear iteration limit. The
    step must report the final residual history as unconverged.
+4. Use a moving-gap Test 10 step with a deliberately insufficient maximum quadrature
+   panel count. Quadrature exhaustion must reject the converged algebraic candidate.
+5. Use the unsupported and support-transition pigment inputs from Test 8. Carrier-domain
+   validation must reject before pigment matrix assembly or division.
 
 For every subcase, hash/identify the complete state before and after the rejected step,
 verify no partial $q$, pressure-derived flux, pigment, or renderer representation was
@@ -527,15 +596,232 @@ Evaluate without evolving state:
 - a cell-supported press paired by a distant cell lift; and
 - a history with one nonpositive gap cell.
 
-Measure positivity, discrete volume, amplitude, maximum face slope, maximum interval
-rate, rest endpoints, and declared $\delta G_b,I_c,I_t$ values.
+Measure raw requested volume, exact stored $\Delta V$ certificate, dependent correction,
+endpoint-reconstruction diagnostic, positivity, amplitude, maximum face slope, maximum
+interval rate, rest endpoints, and declared $\delta G_b,I_c,I_t$ values.
 
-Pass interpretation: only traces meeting all declared H admission conditions proceed.
-The global expansion fails compatibility; the jump, cell-scale press/lift, and nonpositive
+Pass interpretation: only traces meeting all declared H admission conditions and the
+exact certificate proceed. The global expansion fails requested-volume/provenance
+admission; it is not silently balanced. The jump, cell-scale press/lift, and nonpositive
 trace fail their respective smoothness/rate/positivity rules even if a discrete sum is
 zero. Rejected traces are not automatically filtered or projected.
 
-## 21. Cross-test sensitivity obligations
+## 21. Test 18 — independent manufactured solution
+
+This is a continuum-manufactured verification fixture, not a physical forcing trace.
+It is intentionally independent of the finite-volume stencil so a paired sign,
+indexing, interpolation, or time-level error cannot generate its own reference answer.
+
+### 21.1 Analytic fields and closed boundary
+
+On $\widehat\Omega=[0,1]^2$, let $\omega=2\pi$ and
+
+$$
+\Psi(x,y)=\cos(2\pi x)\cos(2\pi y),
+\qquad
+\Theta(x,y)=\cos(2\pi x)\cos(4\pi y).
+$$
+
+Use $0\le t\le1/4$, $\epsilon_b=1/20$, $\epsilon_\phi=1/25$, and
+
+$$
+b=1+\epsilon_b\sin(\omega t)\Psi,
+\qquad
+\phi=\frac12+\epsilon_\phi\cos(\omega t)\Theta,
+\qquad q_1=b\phi.
+$$
+
+Thus $0.95\le b\le1.05$, $0.46\le\phi\le0.54$, and
+$\int_\Omega b\,dA=1$ for all $t$. The exact gap rate and a closed-wall total flux are
+
+$$
+b_t=\epsilon_b\omega\cos(\omega t)\Psi,
+$$
+
+$$
+F^{\rm ex}=\frac{\epsilon_b\omega\cos(\omega t)}{8\pi^2}\nabla\Psi.
+$$
+
+Because $\Delta\Psi=-8\pi^2\Psi$,
+$b_t+\nabla\cdot F^{\rm ex}=0$ pointwise. Also
+$\partial_n\Psi=0$, so $F^{\rm ex}\cdot n=0$ on every wall. The finite-arithmetic
+cell averages are still passed through the same certified $\Delta V$ construction; an
+analytic zero integral alone is not the pressure certificate.
+
+Choose smooth variable positive coefficients
+
+$$
+\eta(\phi)=1+\frac12\phi,
+\qquad
+M(\phi)=1+\frac14\phi,
+\qquad
+K=\frac{b^3}{12\eta(\phi)},
+$$
+
+and the nonconstant mean-zero pressure
+
+$$
+p^{\rm ex}=\left[1+\frac1{10}\sin(\omega t)\right]\Psi.
+$$
+
+Set $\Phi=0$ for the whole fixture and define the continuum chemical potential from the
+Candidate H equation, not from a stencil:
+
+$$
+\mu^{\rm ex}=C_\Gamma\left[
+\frac{W'(\phi)}\ell
+-\frac\ell b\nabla\cdot(b\nabla\phi)
+\right].
+$$
+
+The analytic derivative identities used by the oracle include
+
+$$
+\nabla\cdot(b\nabla\phi)
+=\nabla b\cdot\nabla\phi+b\Delta\phi,
+\qquad
+\Delta\Theta=-20\pi^2\Theta,
+$$
+
+$$
+\phi_t=-\epsilon_\phi\omega\sin(\omega t)\Theta.
+$$
+
+Define the force and conservative phase source analytically by
+
+$$
+\boxed{
+f^{\rm ex}=\nabla p^{\rm ex}
++\phi\nabla\mu^{\rm ex}+K^{-1}F^{\rm ex},
+}
+$$
+
+$$
+\boxed{
+S_1^{\rm ex}
+=\partial_t(b\phi)
++\nabla\cdot\left(\phi F^{\rm ex}-bM(\phi)\nabla\mu^{\rm ex}\right),
+\qquad S_0^{\rm ex}=-S_1^{\rm ex}.
+}
+$$
+
+For independent evaluation, the source is equivalently expanded as
+
+$$
+S_1^{\rm ex}
+=b\phi_t+\nabla\phi\cdot F^{\rm ex}
+-\nabla[bM(\phi)]\cdot\nabla\mu^{\rm ex}
+-bM(\phi)\Delta\mu^{\rm ex},
+$$
+
+where the cancellation used
+$\nabla\cdot F^{\rm ex}=-b_t$. These formulas make $b,\phi,\mu,p,F,K,$ and $M$
+smooth and nonconstant. Every scalar is composed of cosine modes and smooth positive
+denominators, so $\partial_n\phi=\partial_n\mu=\partial_np=0$; consequently phase
+diffusion and total flux have zero wall-normal component. The manufactured force
+satisfies the same combined closed-wall Darcy condition.
+
+### 21.2 Independent oracle boundary
+
+The oracle must be generated from the analytic formulas above by a separately
+maintained symbolic or arbitrary-accuracy scalar evaluator. It must not call
+$G_h,D_h,I_h$, the Schedule R residual, coefficient-interpolation code, or a production
+source/force builder. The run record hashes the symbolic expressions, generated
+evaluator, compiler/interpreter, and independently refined quadrature settings.
+
+Oracle cell values are analytic cell averages or independently converged tensor
+quadrature of the continuum fields. Oracle face values are independently integrated
+normal face averages. Exact interval averages of $f^{\rm ex}$ and $S_1^{\rm ex}$ are
+obtained analytically where practical or by a separately refined time quadrature whose
+change is below the error band being measured. A future double-precision CPU oracle is
+permitted as a proposal, but this fixture selects no arithmetic and implements none.
+
+The forcing and source files are generated before and outside the numerical run. A
+reference built by applying the candidate discrete operator to sampled $b,q,\mu,p$ is
+invalid, even if it makes the residual exactly zero.
+
+### 21.3 Runs and error norms
+
+Use $N=32,64,128$ for the spatial study and
+$\Delta t=h^2$ through $T=1/4$, so the formally second-order temporal contribution is
+higher order than the expected $O(h^2)$ spatial error. Use $N=256$ and
+
+$$
+\Delta t\in\{1/32,1/64,1/128,1/256\}
+$$
+
+for the temporal study. If the fixed spatial error or any upstream numerical floor
+obscures an order, report **not resolved**; do not change the fixture after seeing the
+answer. All inputs use independently integrated cell/face/interval averages.
+
+At endpoint and midpoint observation times report separately:
+
+$$
+e_q=\|q_{1,h}-\mathcal P_Cq_1^{\rm ex}\|_C,
+\qquad
+e_\mu=\|\overline\mu_h^Q-\mathcal P_C\mu^{\rm ex}(t^m)\|_C,
+$$
+
+$$
+e_p=\left\|
+(p_h-\mathcal P_Cp^{\rm ex})
+-\frac{\langle1,p_h-\mathcal P_Cp^{\rm ex}\rangle_C}{|\Omega|}
+\right\|_C,
+$$
+
+$$
+e_F=\|F_h-\mathcal P_FF^{\rm ex}(t^m)\|_F,
+$$
+
+and both continuity quantities
+
+$$
+e_{b,\rm solve}=\|\delta_tb_h+D_hF_h\|_C,
+$$
+
+$$
+e_{b,\rm oracle}=\left\|
+\delta_t\mathcal P_Cb^{\rm ex}
++D_h\mathcal P_FF^{\rm ex}(t^m)
+\right\|_C.
+$$
+
+Normalize each by the matching oracle norm plus its declared positive physical
+reference scale. Also retain pointwise maxima, the chemical residual $R_\mu$, the
+Darcy face residual, source-balance residual, exact compatibility certificate,
+$\lambda_p$, and $\delta_{\rm chain}^Q$.
+
+For smooth fields, the centered finite-volume operators and symmetric smooth-coefficient
+interpolation are expected to show second-order spatial convergence, and Schedule R is
+expected to show second-order temporal convergence when its nonlinear and quadrature
+errors are subordinate. These are formal expectations to test, not guaranteed results.
+Report pairwise observed orders for every error; pressure is always compared modulo its
+area-weighted gauge.
+
+### 21.4 Error separation and pass interpretation
+
+At one fixed $(h,\Delta t)$, first tighten nonlinear/linear tolerances until all solution
+errors stop tracking the solve residual. Independently repeat the moving-gap solve with
+successively stricter quadrature gates and verify that changes in
+$\delta_{\rm chain}^Q$ separate from $e_q,e_p,e_F,e_\mu$. Then perform the time family
+at fixed grid and the $\Delta t=h^2$ spatial family. Refine the independent oracle
+quadrature once more to show it is subordinate to the smallest reported error.
+
+Pass interpretation requires bounded, approximately second-order trends for
+$q_1,\mu,p$ modulo gauge, and $F$ in the separated regime; continuity's solved residual
+at the calibrated algebraic floor; the oracle continuity truncation behaving at its
+formal space/time order or better; and no sign/index/boundary defect localized in the
+direct residual fields. A clean self-convergence trend without agreement with this
+oracle is not a pass. A failed order is classified separately as solver tolerance,
+quadrature chain, spatial discretization, temporal discretization, boundary/indexing,
+or unresolved separation; it is not called model-regime or visual failure by default.
+
+The exact conservation, SBP, gauge-shift, and energy-identity tests remain mandatory.
+Manufactured convergence does not replace them because a nonzero truncation error may
+coexist with exact discrete conservation, while an internally reused wrong stencil can
+pass an identity test and fail this independent oracle.
+
+## 22. Cross-test sensitivity obligations
 
 The following are independent axes, not interchangeable tuning knobs:
 
@@ -543,18 +829,19 @@ The following are independent axes, not interchangeable tuning knobs:
 - $\ell$ at sufficiently resolved grid;
 - time step;
 - nonlinear and linear tolerances;
+- moving-gap quadrature panel/gate refinement, separately from nonlinear tolerance;
 - mobility $M$;
 - gap amplitude, slope, and rate;
 - stabilization $A_s$ for schedule S only;
 - viscosity and density ratios; and
-- pigment diffusivity and carrier support.
+- pigment diffusivity, fixed carrier support, and $q_{i,\rm pig}^{\min}$ calibration.
 
 At least one low/nominal/high sweep per applicable axis is required before a numerical
 claim, with all other physical inputs fixed. Interface-width and grid refinement cannot
 be collapsed into one sweep because changing $\ell$ changes the continuum model while
 changing $h$ changes its discretization.
 
-## 22. Pass/fail report format
+## 23. Pass/fail report format
 
 For each test, report:
 

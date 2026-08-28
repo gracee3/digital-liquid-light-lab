@@ -13,9 +13,11 @@ Time levels and solve schedules are specified separately in
 acceptance logic are in [H discrete invariants and gates](h-discrete-invariants-and-gates.md).
 
 This document evaluates and accepts the proposed uniform Cartesian finite-volume
-layout as the **reference research layout**. “Reference” means that later disposable
-implementation planning has one unambiguous algebraic target. It does not select a
-production method or a GPU representation.
+layout as the **reference research layout**. “Reference” means that independent closure
+verification has one unambiguous algebraic target. Review C's bounded corrections are
+incorporated here, but implementation planning remains unauthorized until that closure
+is independently verified. This document does not select a production method or a GPU
+representation.
 
 The evidence labels used throughout the numerics packet are:
 
@@ -83,10 +85,12 @@ gain or lose a factor of cell area.
 | Symbol | Role | Unit | Required state rule |
 | --- | --- | --- | --- |
 | $b_C^n$ | prescribed gap | $\mathrm m$ | $b_C^n>0$ and the whole trace passes the discrete admission test |
+| $\Delta V_C^n=|C|(b_C^{n+1}-b_C^n)$ | canonical stored cell-volume increment | $\mathrm{m^3}$ | exact compatibility certificate; it is the only gap increment used by continuity and work |
 | $q_{1,C}^n$ | evolved Phase 1 areal amount | $\mathrm m$ | conserved by flux/source update, never reconstructed from a separately evolved $\phi$ |
 | $q_{0,C}^n=b_C^n-q_{1,C}^n$ | derived Phase 0 amount | $\mathrm m$ | defined by subtraction after every accepted solve |
 | $\phi_C^n=q_{1,C}^n/b_C^n$ | derived Phase 1 fraction | $1$ | division is valid because admitted $b_C^n>0$ |
-| $\mu_C$, $p_C$, $\chi_{b,C}$ | chemical potential, gauge pressure, reduced-energy gap conjugate | $\mathrm{Pa}$ | $p$ is mean-zero; $\chi_b$ is not physical plate traction |
+| $\mu_C$, $p_C$, $\chi_{b,C}$ | chemical potential, gauge pressure, reduced-energy gap conjugate | $\mathrm{Pa}$ | $p$ is area-weighted mean-zero; $\chi_b$ is not physical plate traction |
+| $\lambda_p$ | bordered pressure-compatibility multiplier | $\mathrm{m\,s^{-1}}$ | a converged compatible step has $\lambda_p=0$; this is distinct from pigment diffusivity $\lambda_{ik}$ |
 | $a_{ik,C}^n$ | evolved pigment amount | $\mathrm{kg\,m^{-2}}$ | conservative and tied to carrier $q_i$ |
 | $c_{ik,C}^n=a_{ik,C}^n/q_{i,C}^n$ | supported pigment concentration | $\mathrm{kg\,m^{-3}}$ | interpreted only where $q_{i,C}^n>0$ |
 | $S_{i,C}^{n+1/2}$ | interval-averaged phase exchange | $\mathrm{m\,s^{-1}}$ | $S_0=-S_1$ cellwise |
@@ -96,14 +100,20 @@ gain or lose a factor of cell area.
 | $K_f$ | areal Darcy mobility | $\mathrm{m^3\,(Pa\,s)^{-1}}$ | symmetric and strictly positive on an admitted state |
 | $\beta_f=(bM)_f$ | phase mobility coefficient | $\mathrm{m^3\,(Pa\,s)^{-1}}$ | symmetric and nonnegative; the H baseline uses positive $M$ |
 
-The discrete gap rate is always
+The canonical discrete gap rate is always
 
 $$
-(\delta_t b)_C^{n+1/2}=\frac{b_C^{n+1}-b_C^n}{\Delta t_n}.
+(\delta_t b)_C^{n+1/2}
+=\frac{\Delta V_C^n}{|C|\Delta t_n}
+=\frac{b_C^{n+1}-b_C^n}{\Delta t_n}.
 $$
 
-It is not an independently sampled field. This prevents a prescribed $b_t$ from
-disagreeing with the actual gap increment used by continuity and work accounting.
+The last difference denotes the increment carried by the same certified trace record;
+it is not re-created by subtracting two independently rounded endpoint files. The
+record stores $b^n$, $\Delta V^n$, the once-formed endpoint
+$b^{n+1}=b^n+\Delta V^n/|C|$, and its construction certificate. Continuity, pressure,
+gap work, and endpoint recovery all read this same increment. A separately sampled or
+re-differenced $b_t$ is prohibited.
 
 ## 3. Inner products and norms
 
@@ -233,13 +243,14 @@ The reference rules are:
 | viscosity | $\eta_C=\eta_0+(\eta_1-\eta_0)\phi_C$ | not independently interpolated | preserves the continuum affine closure |
 | permeability | $K_C=b_C^3/(12\eta_C)$ | $K_f=\mathcal H(K_L,K_R)$ | positive symmetric normal transmissibility |
 | mobility coefficient | $\beta_C=b_CM(\phi_C)$ | $\beta_f=\mathcal H(\beta_L,\beta_R)$ | positive symmetric diffusion coefficient |
-| pigment diffusivity coefficient | $\lambda_{ik,C}=q_{i,C}D_{ik}$ | harmonic mean when both sides are positive; zero when either exact carrier amount is zero | diffusion vanishes with an absent carrier |
+| pigment diffusivity coefficient | $\lambda_{ik,C}=q_{i,C}D_{ik}$ on the admitted active carrier set | harmonic mean on active--active faces; exactly zero on the boundary of persistent-zero carrier cells | no quotient or diffusion coefficient is evaluated on an invalid or changing carrier support |
 
 No coefficient is clipped to make these formulas legal. If an iterate or candidate
 accepted state makes $b$, $\eta$, $K$, or required $M$ nonpositive, the solver reports
-the first cell and fails the step. A nonlinear line search may restrict an *iteration*
-to the coefficient domain; that is solver globalization, not permission to alter the
-accepted physical state.
+the first cell and fails the step. When pigment is enabled, the stricter carrier domain
+in section 9 is validated before pigment assembly. A nonlinear line search may restrict
+an *iteration* to the coefficient domain; that is solver globalization, not permission
+to alter the accepted physical state.
 
 Arithmetic $\widehat\phi_f$ is selected for the reference energy coupling. An upwind or
 limited phase fraction may be studied later only if the *same* resulting face value is
@@ -302,15 +313,15 @@ The $I_h^*$ term is essential: the face gap weight in the gradient energy change
 $b$ changes. Replacing this discrete conjugate with a point-sampled continuum
 $e_\Gamma-\phi\mu_\Gamma$ would generally break the finite-dimensional chain rule.
 
-For one time interval, let
+For one time interval with one fixed potential $\Phi^{[n]}$, let
 
 $$
-b_\theta=b^n+\theta(b^{n+1}-b^n),\qquad
+b_\theta=b^n+\theta\Delta b^n,
+\quad \Delta b_C^n=\Delta V_C^n/|C|,\qquad
 q_\theta=q_1^n+\theta(q_1^{n+1}-q_1^n),\qquad0\le\theta\le1.
 $$
 
-The reference moving-gap discrete variational derivatives are the average-vector-field
-line integrals
+The mathematical moving-gap average-vector-field derivatives are the line integrals
 
 $$
 \overline\mu_h^{n+1/2}=\int_0^1\mu_h(b_\theta,q_\theta)\,d\theta,
@@ -318,13 +329,14 @@ $$
 \overline\chi_{b,h}^{n+1/2}=\int_0^1\chi_{b,h}(b_\theta,q_\theta)\,d\theta.
 $$
 
-They satisfy the exact finite-dimensional chain rule
+When those integrals are evaluated exactly, they satisfy the finite-dimensional chain
+rule
 
 $$
 \boxed{
 E_h^{n+1}-E_h^n
 =\langle\overline\mu_h,q_1^{n+1}-q_1^n\rangle_C
-+\langle\overline\chi_{b,h},b^{n+1}-b^n\rangle_C.
++\langle\overline\chi_{b,h},\Delta b^n\rangle_C.
 }
 $$
 
@@ -334,23 +346,75 @@ domain PDE semidiscretizations, including Cahn--Hilliard
 state-dependent Darcy operator and two-variable local-gap energy is **ADAPTED and
 PROJECT-ORIGINAL**. No cited paper proves the displayed H work identity.
 
-The line integral is a mathematical definition, not a quadrature choice. Any later
-approximation records the chain defect
+For a time-independent positive gap, the quartic bulk part has an exact algebraic
+evaluation. With $a=\phi_C^n$, $d=\phi_C^{n+1}$, define the polynomial divided
+difference
 
 $$
-r_{\rm chain}
-=\frac{E_h^{n+1}-E_h^n}{\Delta t_n}
--\langle\overline\mu_h,\delta_tq_1\rangle_C
--\langle\overline\chi_{b,h},\delta_tb\rangle_C
+\mathcal D_W(a,d)
+=a+d-2(a^2+ad+d^2)+(a^3+a^2d+ad^2+d^3).
 $$
 
-and drives it below the predeclared work-budget acceptance threshold. It may not be
-silently folded into physical plate work.
+For $W(\phi)=\phi^2(1-\phi)^2$, this equals
+$[W(d)-W(a)]/(d-a)$ when $d\ne a$ and equals $W'(a)$ when $d=a$; the displayed
+polynomial is used in both cases, so no small-denominator branch exists. The exact
+fixed-gap chemical discrete derivative is
 
-If $\Phi$ changes during a step, the closed identity also needs the separately declared
-potential-work term associated with $\delta_t\Phi$. The fixed-gap dissipation and
-density-matched tilt-null gates either keep $\Phi$ fixed or record that term; changing
-gravity is not free energy from nowhere.
+$$
+\boxed{
+(\overline\mu_h^{\rm fg})_C=C_\Gamma\left[
+\frac{\mathcal D_W(\phi_C^n,\phi_C^{n+1})}{\ell}
+-\frac{\ell}{b_C}D_h\left((I_hb)G_h\phi^m\right)_C
+\right]+\Delta\rho\Phi_C^{[n]}.
+}
+$$
+
+The bulk identity is exact as a polynomial identity over the reals, and the quadratic
+gradient term is exact at the midpoint. “Exact” here means algebraic exactness of the
+declared discrete derivative; a realized floating-point evaluation still has roundoff
+and equation-solve defects, which are measured separately. Equivalently, exact
+two-node Gauss--Legendre integration would integrate the cubic bulk line integrand, but
+the closed polynomial is the reference evaluation.
+
+When $b$ moves, $\phi_\theta=q_\theta/b_\theta$ makes the line integrands rational.
+Analytic antiderivatives with logarithmic near-equal-gap limits exist term by term in
+principle, but no complete, numerically stable analytic evaluator for the coupled
+cell/face energy is adopted in this research slice. The realized moving-gap method
+therefore uses the deterministic composite quadrature specified in the
+[time-coupling document](h-time-coupling-and-solves.md#34-avf-evaluation-and-chain-defect),
+producing $\overline\mu_h^Q$ and $\overline\chi_{b,h}^Q$. Define its signed chain defect
+
+$$
+\boxed{
+\delta_{\rm chain}^Q
+=E_h^{n+1}-E_h^n
+-\langle\overline\mu_h^Q,q_1^{n+1}-q_1^n\rangle_C
+-\langle\overline\chi_{b,h}^Q,\Delta b^n\rangle_C.
+}
+$$
+
+$\delta_{\rm chain}^Q$ has units of energy; positive means the endpoint energy increase
+exceeds the increment predicted by the quadrature derivatives. It is never silently
+folded into $W_b$, source work, or dissipation. The defect-inclusive moving-gap budget
+is an exact accounting identity by definition, but a nonzero defect is not an exact
+moving-gap AVF chain rule.
+
+Schedule R holds $\Phi^{[n]}$ bitwise fixed throughout each nonlinear step. Potential
+changes occur only at a recorded control boundary between accepted steps while
+$b,q_1,$ and every pigment amount remain fixed. A jump
+$\Phi^-\rightarrow\Phi^+$ has the exact external-control work
+
+$$
+\boxed{
+\Delta\mathcal W_\Phi
+=E_h(b,q_1;\Phi^+)-E_h(b,q_1;\Phi^-)
+=\langle\rho_0b+\Delta\rho q_1,\Phi^+-\Phi^-\rangle_C.
+}
+$$
+
+It has units of energy and is stored outside the Schedule R step budget. The next step
+uses $\Phi^+$ at every AVF node and coefficient evaluation. Continuous in-step tilt is
+not part of the corrected reference schedule.
 
 ## 7. Closed perimeter, ghosts, and corners
 
@@ -389,6 +453,64 @@ variation and is outside this specification.
 
 ## 8. Pressure operator, compatibility, and gauge
 
+### 8.1 Certified stored gap increment
+
+Every admitted interval stores cell-volume increments $\Delta V_C^n$, not merely two
+independently sampled endpoint arrays. The trace compiler uses this deterministic
+construction:
+
+1. Cell-average the requested endpoint change and record the raw requested trace ID.
+2. Select one dependent cell $C^\dagger$ declared by the fixture or performer-trace
+   manifest before evaluating the interval. It lies in the manifest's designated smooth
+   compensation lobe; it is never selected post hoc to make a command pass.
+3. For $C\ne C^\dagger$, store
+   $\Delta V_C^n=|C|\Delta b_C^{\rm request}$. Reduce these values with the declared
+   cell order and reduction tree to the stored scalar
+   $S^\dagger=\sum_{C\ne C^\dagger}\Delta V_C^n$.
+4. Store $\Delta V_{C^\dagger}^n=-S^\dagger$ by sign reversal of that same scalar and
+   certify the total by adding the dependent value last. Hence
+   $\sum_C\Delta V_C^n=S^\dagger-S^\dagger=0$ in the same arithmetic used to build the
+   pressure right side.
+5. Form $\Delta b_C^n=\Delta V_C^n/|C|$ once and
+   $b_C^{n+1}=b_C^n+\Delta b_C^n$ once. The stored increment, not endpoint
+   re-subtraction, supplies $\delta_tb$ to every equation and work ledger.
+
+The certificate contains the raw and admitted trace IDs, $C^\dagger$, reduction order,
+$S^\dagger$, the signed dependent-cell correction relative to the request, its
+$L^1/L^\infty$ size, and the once-formed endpoint hash. Thus the construction is not a
+hidden mean subtraction. A physical nonzero-volume command generally creates a large,
+visible balancing correction and fails provenance or smoothness admission; it is not
+silently reinterpreted as a paired press/lift.
+
+A performer command becomes eligible only through a trace manifest that already maps
+the requested press to an explicit smooth compensating lift (or vice versa), with both
+lobes and their raw physical-volume intent recorded. The dependent cell corrects only
+the remaining discrete construction/reduction residue inside that declared lobe; it
+does not invent the compensating actuation. The raw command, paired mapping, and admitted
+increment remain separately inspectable.
+
+After balancing, the compiler rechecks every endpoint and straight line state against
+$b_{\min}>0$, and reruns the amplitude, face-slope, rate, and shallow/slow-history
+gates. If the dependent correction violates positivity or any trace gate, the interval
+is rejected. The compiler does not move $C^\dagger$, clip the correction, or retry with
+a hidden projection. An author may issue a newly identified performer trace with an
+explicit smooth compensating lobe, which is then certified afresh.
+
+Exact compatibility is the certificate predicate
+
+$$
+\boxed{
+\sum_C\Delta V_C^n
+=\sum_C|C|(b_C^{n+1}-b_C^n)=0,
+}
+$$
+
+where the endpoint difference denotes the canonical stored increment. A separately
+reduced diagnostic defect may quantify endpoint-reconstruction roundoff, but no
+tolerance turns a nonzero pressure right-side mean into an admissible trace.
+
+### 8.2 Pressure equation and bordered gauge
+
 At the time level declared by a schedule, the face Darcy flux is
 
 $$
@@ -423,27 +545,80 @@ $$
 \boxed{\langle1,\delta_tb\rangle_C=0.}
 $$
 
-The gap-history admission step checks this before any pressure solve. It does not repair
-an incompatible trace by subtracting its mean. The trace producer may use a documented
-discrete zero-mean construction, but that construction is part of the input provenance.
+The gap-history admission step verifies the certificate before any pressure solve. It
+does not repair an incompatible trace by subtracting its mean.
 
-The pressure nullspace is fixed by the area-weighted gauge
+Let $N=N_xN_y$, let $\mathbf1\in\mathbb R^N$ be the all-ones vector, let
+$M_C=\operatorname{diag}(|C|)$ be the cell mass matrix, and define the integrated
+incidence/divergence operator
+
+$$
+B_h=M_CD_h,
+\qquad
+(B_hX)_C=\sum_{f\subset\partial C}s_{Cf}A_fX_f.
+$$
+
+The reference pressure representation stores all $N$ pressure values and the scalar
+compatibility multiplier $\lambda_p$. To ensure the pressure system uses the stored
+volume increment without a divide-then-multiply round trip, its upper rows are assembled
+in integrated cell-volume-rate units. Define
+
+$$
+\widetilde A_{K,h}=-B_h(K_fG_h)=M_CA_{K,h},
+$$
+
+$$
+\widetilde r=-\frac{\Delta V}{\Delta t}
++B_h\left[K_f(\widehat\phi_fG_h\mu-f)\right].
+$$
+
+The pressure/gauge block is the explicit bordered system
+
+$$
+\boxed{
+\begin{bmatrix}
+\widetilde A_{K,h}&M_C\mathbf1\\
+\mathbf1^TM_C&0
+\end{bmatrix}
+\begin{bmatrix}p\\\lambda_p\end{bmatrix}
+=\begin{bmatrix}\widetilde r\\0\end{bmatrix}.
+}
+$$
+
+$\widetilde A_{K,h}p$, $\widetilde r$, and
+$\lambda_pM_C\mathbf1$ have units $\mathrm{m^3\,s^{-1}}$; the scalar gauge row has units
+$\mathrm{Pa\,m^2}$. The lower row is exactly the area-weighted gauge
 
 $$
 \boxed{\langle1,p\rangle_C=0.}
 $$
 
 A linear solver must operate in the mean-zero subspace or project residual/search
-vectors into it while leaving the physical right side unchanged. Pinning an arbitrary
-cell is not the reference gauge because it changes residual scaling and loses spatial
-symmetry, though it may be used as a separate gauge-invariance test.
+vectors inside an algebraically equivalent realization of this bordered system while
+leaving the physical right side unchanged. Pinning an arbitrary cell or dropping a
+continuity row is not the reference gauge; either would define a different residual.
+
+Left-multiplying the integrated upper block by $\mathbf1^T$ gives
+
+$$
+\lambda_p\,\mathbf1^TM_C\mathbf1=\mathbf1^T\widetilde r.
+$$
+
+Both active-face incidence sums vanish by consuming each stored face contribution once
+with each sign. Therefore the certified compatibility
+$\sum_C\Delta V_C=0$ implies
+$\mathbf1^T\widetilde r=0$ in the certificate/face-pair arithmetic and hence
+$\lambda_p=0$ because
+$\mathbf1^TM_C\mathbf1=|\Omega|>0$. Conversely, a nonzero right-side mean would appear
+as a nonzero $\lambda_p$; it is a rejected input certificate, not permission to solve a
+modified continuity equation.
 
 The compatibility diagnostic reports both the signed defect and
 
 $$
 \varepsilon_{\rm compat}
-=\frac{|\langle1,\delta_tb\rangle_C|}
-{\|\delta_tb\|_{1,C}+(B/T_r)|\Omega|},
+=\frac{|\sum_C\Delta V_C|/\Delta t}
+{\sum_C|\Delta V_C|/\Delta t+(B/T_r)|\Omega|},
 $$
 
 where $B$ and $T_r$ are declared physical reference scales. The positive reference
@@ -487,17 +662,51 @@ $\Delta\rho\,\Delta t\langle1,S_1\rangle_C$. The reduced-energy source term is
 $\langle\mu,S_1\rangle_C$ at the schedule's matching time level; it is not complete
 physical source power.
 
-For pigment $k$ in carrier phase $i$, define the supported concentration
+For pigment $k$ in carrier phase $i$, the conservative state is $a_{ik}$, with
 
 $$
-c_{ik,C}=\begin{cases}
-a_{ik,C}/q_{i,C},&q_{i,C}>0,\\
-0,&q_{i,C}=0\ \text{and}\ a_{ik,C}=0,
-\end{cases}
+q_i\ge0,\qquad a_{ik}\ge0,\qquad
+0\le a_{ik}\le c_{ik}^{\max}q_i.
 $$
 
-where the second line is only a zero extension for flux evaluation, not a physical
-concentration. The state $q_i=0$, $a_{ik}\ne0$ is an immediate support failure.
+The valid zero-carrier state is exactly $(q_i,a_{ik})=(0,0)$. Concentration is a
+derived quantity only on the strictly positive carrier set:
+
+$$
+c_{ik,C}=a_{ik,C}/q_{i,C}\quad\text{when }q_{i,C}>0.
+$$
+
+The symbol $c=0$ on a persistent-zero cell is only a non-reading convention for a
+zero face product; it is not a concentration value and never defines a quotient or a
+linear-system coefficient.
+
+The first reference pigment method uses a **fixed-support admission rule** for each
+accepted interval. Before pigment assembly, partition the cells into
+
+$$
+\mathcal A_i=\{C:q_{i,C}^n\ge q_{i,\rm pig}^{\min},
+q_{i,C}^{n+1}\ge q_{i,\rm pig}^{\min}\},
+$$
+
+$$
+\mathcal Z_i=\{C:q_{i,C}^n=q_{i,C}^{n+1}=0\}.
+$$
+
+The positive support floor $q_{i,\rm pig}^{\min}>0$ has units m and is a preregistered
+conditioning gate selected only after arithmetic/tolerance study; this document assigns
+no universal value. A cell in neither set—including a support transition, a value strictly between
+zero and the floor, a negative carrier, or $q_i>b$—rejects the whole pigment-enabled
+step before any pigment matrix is assembled. The unaltered values and first failing
+cell are recorded. There is no epsilon denominator, clipping, or replacement carrier.
+
+On every $C\in\mathcal Z_i$, require $a_{ik,C}^n=0$,
+$R_{ik,C}^m=0$, and $(F_i)_f=0$ on every incident face. The new amount is the eliminated
+hard constraint $a_{ik,C}^{n+1}=0$; it is not an additional balance unknown. Any source
+injection into an absent carrier, or any nonzero carrier flux incident on a zero-support
+cell, rejects the step. This deliberately conservative first method does not attempt to
+model carrier-support birth, death, or through-flow.
+
+On an active--active face, concentration and the complete pigment flux are
 
 The complete pigment face flux is
 
@@ -508,16 +717,30 @@ H_{ik,f}=c_{ik,f}^{\rm up}(F_i)_f
 }
 $$
 
-The donor for $c^{\rm up}$ is $L$ if $(F_i)_f>0$ and $R$ if $(F_i)_f<0$; if the flux is
-exactly zero, set the advective product to zero without reading a donor. This is a
-deterministic tie rule. The concentration time level is declared in the coupling
-document. Advecting with $F$ or only $\widehat\phi_iF$ is prohibited because it omits
-the carrier's phase-diffusive flux.
+The donor for an incoming carrier flux is the active upstream cell: $L$ if
+$(F_i)_f>0$ and $R$ if $(F_i)_f<0$. If the flux is exactly zero, the advective product
+is zero without reading a donor. A face adjacent to $\mathcal Z_i$ has
+$(F_i)_f=H_{ik,f}=0$ by admission, so there is no undefined zero-cell donor. Pigment
+diffusion is evaluated only on active--active faces; it is exactly zero if either
+adjacent cell is in $\mathcal Z_i$. The concentration time level is declared in the
+coupling document. Advecting with $F$ or only $\widehat\phi_iF$ is prohibited because
+it omits the carrier's phase-diffusive flux.
 
 Pigment sources $R_{ik}$ alter only $a_{ik}$ and are integrated in the inventory ledger.
 There is no pigment transfer between phases. A source that requests pigment in an absent
-carrier or exceeds the declared supported bound is rejected or handled by a future
-explicit conservative source design; it is never silently moved to another carrier.
+carrier, creates a carrier-support transition, or exceeds the declared supported bound
+is rejected. It is never silently moved to another carrier. On the fixed active set,
+one antisymmetric face flux and the cell source balance conserve the complete pigment
+inventory; on $\mathcal Z_i$, both amount and incident flux remain zero. Because support
+transitions are rejected atomically, no accepted cell can enter or leave zero support by
+discarding or inventing pigment.
+
+The earliest phase/pressure research slice may defer all pigment solves until carrier
+admissibility has been demonstrated. Such runs report pigment gates as **not evaluated**,
+not passed. Once a pigment is enabled, the complete fixed-support contract above is
+mandatory. A future conservative support-changing method is a separately reviewed
+extension with explicit degrees of freedom, face fluxes, source rules, and an amount
+ledger.
 
 ## 10. Recovery, bounds, and prohibited corrections
 
@@ -572,6 +795,13 @@ and convergence study. Until then, a bound excursion is preserved in diagnostics
 classifies the run as failed or outside the evidenced regime; it is not cosmetically
 repaired.
 
+For a phase-only run, these remain post-solve diagnostics with the declared acceptance
+policy. For a pigment-enabled run, $0\le q_i\le b$ and the fixed-support partition in
+section 9 are additional **pre-assembly** domain predicates: a failing candidate phase
+block causes atomic step rejection before any concentration or pigment coefficient is
+evaluated. Pigment bounds are then checked on the solved, unaltered pigment candidate
+before the all-or-nothing commit.
+
 ## 11. Layout disposition and alternatives
 
 | Layout | Conservation and compatibility | Energy accounting | Solve/GPU risk | Disposition |
@@ -593,7 +823,7 @@ transport, or schedule in this packet.
 
 ## 12. Decisions frozen by this document
 
-For disposable H implementation planning, the discrete contract now fixes:
+For independent closure verification, the corrected discrete contract fixes:
 
 1. a rectangular uniform Cartesian finite-volume research grid;
 2. cell-centered conservative amounts and scalar potentials with oriented face fluxes;
@@ -602,13 +832,16 @@ For disposable H implementation planning, the discrete contract now fixes:
 5. a split second-order CH representation;
 6. direct zero boundary fluxes, neutral reflected scalar ghosts, and independent corner
    faces;
-7. a mean-zero pressure gauge and a reject-before-solve compatibility check;
+7. certified stored volume increments and the bordered mean-zero pressure gauge;
 8. $q_0=b-q_1$ and $\phi=q_1/b$ recovery without remapping or clipping;
 9. cellwise equal-and-opposite material exchange;
-10. complete carrier-phase pigment flux with deterministic donor choice; and
-11. a discrete reduced energy and two-variable chain rule against which moving-gap work
-    is measured.
+10. a fixed-support complete carrier-phase pigment flux with deterministic donor and
+    zero-carrier rejection semantics;
+11. an exact analytic fixed-gap quartic discrete derivative and a separately exposed
+    moving-gap quadrature chain defect; and
+12. step-frozen potential with separately recorded between-step control work.
 
 This document does **not** freeze arithmetic precision, data format, memory layout,
 linear/nonlinear algorithm, preconditioner, implementation API, resolution, or
-production tolerances.
+production tolerances. Bounded corrections are incorporated; independent closure
+verification remains pending.

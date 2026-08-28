@@ -19,11 +19,11 @@ This document compares four schedules:
 4. a monolithic average-vector-field (AVF) discrete-gradient schedule that supplies the
    reference moving-gap conservation/work algebra.
 
-Only schedule 4 is selected as the **reference correctness schedule for disposable H
-implementation planning**. That selection is not a production-solver decision and does
-not require the eventual prototype to use one particular nonlinear algorithm. A proposed
-implementation schedule may differ only after it reproduces the reference invariants and
-work residuals on the declared gates.
+Only schedule 4 is retained as the **reference correctness schedule pending independent
+closure verification**. That choice is not implementation authorization or a
+production-solver decision and does not select a nonlinear algorithm. A future proposed
+implementation schedule may differ only after it reproduces the reference invariants
+and work residuals on the declared gates.
 
 For one step $t^n\to t^{n+1}$, write
 
@@ -35,8 +35,18 @@ $$
 
 Prescribed forcing and sources use the exact interval averages supplied by the trace,
 denoted $f^m$, $S_1^m$, and $R_{ik}^m$. A point sample at $t^{n+1/2}$ is equivalent only
-when the trace definition makes it so. The gap uses both admitted endpoint arrays; its
-rate is $\delta_tb$, never a separately sampled derivative.
+when the trace definition makes it so. The gap rate is the certified stored increment
+$\delta_tb_C=\Delta V_C^n/(|C|\Delta t_n)$, never a separately sampled derivative or
+a subtraction of independently rounded endpoints.
+
+The potential policy is discrete and ordered. Starting from an accepted state at
+$t^n$: (1) an optional control boundary changes $\Phi^-\to\Phi^+$ while
+$b,q_i,a_{ik}$ remain fixed and records $\Delta\mathcal W_\Phi$; (2) the next gap and
+source trace is compiled and admitted; (3) Schedule R holds the resulting
+$\Phi^{[n]}=\Phi^+$ fixed at every nonlinear iterate and AVF node; (4) material
+exchange occurs only through $S_i^m$ inside that step; and (5) pigment, if enabled, is
+solved only after the phase block passes. Simultaneous or continuously varying
+in-step $\Phi$ is not an alternate interpretation of this schedule.
 
 For all schedules, a superscript on a face coefficient identifies the cell state from
 which the [declared interpolation](h-discrete-state-and-operators.md#5-interpolation-and-coefficient-rules)
@@ -93,148 +103,424 @@ nonlinear iterate. A predictor flux and its pressure-corrected flux are differen
 
 ## 3. Schedule R — monolithic moving-gap discrete gradient
 
-### 3.1 Equations and exact time levels
+### 3.1 Prescribed data, independent unknowns, and derived fields
 
-First admit $b^{n+1}$ and its compatibility. Then solve simultaneously for
-$q_1^{n+1}$, the mean-zero $p^m$, and the mixed chemical-potential state represented by
-$\overline\mu^{m}$. Define the AVF derivatives
-$\overline\mu^m,\overline\chi_b^m$ exactly as in the state document. The interval
-equations are
+Let $N=N_xN_y$. Before the nonlinear solve, the following are prescribed and immutable:
+grid operators and measures; $\Delta t_n>0$; accepted $b^n,q_1^n$; the certified
+$\Delta V^n$ and once-formed $b^{n+1}$; fixed step potential $\Phi^{[n]}$; interval
+averages $f^m,S_1^m$; and finite material coefficients. The compatibility certificate
+$\sum_C\Delta V_C^n=0$ and every positive-gap trace gate must already pass.
 
-$$
-\boxed{\delta_tb+D_hF^m=0,}
-$$
+The independent nonlinear unknown is
 
 $$
 \boxed{
-F_f^m=-K_f^m\left[
-(G_hp^m)_f+\widehat\phi_f^m(G_h\overline\mu^m)_f-f_f^m
-\right],
+x=\left(q_1^{n+1},\overline\mu^{Q},p^m,\lambda_p\right)
+\in\mathbb R^{3N+1}.
 }
 $$
 
+All $N$ pressure entries are stored. The scalar $\lambda_p$ is the bordered
+compatibility multiplier, not pigment diffusivity. For a candidate $x$, derive, in this
+order,
+
 $$
-j_f^m=-\beta_f^m(G_h\overline\mu^m)_f,
+q_0^{n+1}=b^{n+1}-q_1^{n+1},\qquad
+\phi^{n+1}=q_1^{n+1}/b^{n+1},
 $$
 
 $$
-\boxed{
-\delta_tq_1+D_h\left(\widehat\phi_f^mF_f^m+j_f^m\right)=S_1^m,
-}
+b^m=\tfrac12(b^n+b^{n+1}),\qquad
+\phi^m=\tfrac12(\phi^n+\phi^{n+1}),
 $$
 
 $$
-\langle1,p^m\rangle_C=0.
+K_C^m=\frac{(b_C^m)^3}{12\eta(\phi_C^m)},\qquad
+\beta_C^m=b_C^mM(\phi_C^m),\qquad
+\widehat\phi_f^m=(I_h\phi^m)_f,
 $$
 
-Here $\phi^{n+1}=q_1^{n+1}/b^{n+1}$, so $K^m$, $\beta^m$, and
-$\widehat\phi^m$ depend on the new unknown. The equations are therefore one nonlinear
-block even before the quartic free energy is considered.
+then the declared harmonic face $K_f^m,\beta_f^m$ and
 
-The phase fluxes are
+$$
+F_f^m=-K_f^m\left[(G_hp^m)_f
++\widehat\phi_f^m(G_h\overline\mu^Q)_f-f_f^m\right],
+\qquad
+j_f^m=-\beta_f^m(G_h\overline\mu^Q)_f.
+$$
+
+Finally derive
 
 $$
 (F_1)_f^m=\widehat\phi_f^mF_f^m+j_f^m,
 \qquad
-(F_0)_f^m=F_f^m-(F_1)_f^m.
+(F_0)_f^m=F_f^m-(F_1)_f^m,
 $$
 
-After that block converges, derive $q_0^{n+1}=b^{n+1}-q_1^{n+1}$ and solve each
-pigment balance with the already accepted carrier flux:
+and the quadrature gap conjugate $\overline\chi_b^Q$. Boundary values of all four
+phase/total fluxes are prescribed zero. No face flux is an independent unknown in this
+square representation.
+
+### 3.2 The square Schedule R residual
+
+Let $\mathcal Q_b$ denote the fixed-gap analytic derivative or one fixed-panel
+moving-gap quadrature rule $\mathcal Q_P$ in section 3.4, as selected solely by whether
+every certified $\Delta V_C^n$ is zero. The panel count $P$ is fixed throughout one
+nonlinear solve, so each solve has one finite residual map. Define the $N$-cell chemical
+residual
 
 $$
-\delta_ta_{ik}+D_hH_{ik}^m=R_{ik}^m,
+\boxed{
+(R_\mu)_C=\overline\mu_C^Q-
+\bigl[\mathcal Q_b\mu_h(b_\theta,q_\theta;\Phi^{[n]})\bigr]_C.
+}
+$$
+
+The phase and integrated bordered-continuity residuals are
+
+$$
+\boxed{
+(R_q)_C=\frac{q_{1,C}^{n+1}-q_{1,C}^n}{\Delta t_n}
++\left[D_h(\widehat\phi^mF^m+j^m)\right]_C-S_{1,C}^m,
+}
 $$
 
 $$
-H_{ik,f}^m=(c_{ik}^{m})_f^{\rm up}(F_i)_f^m
--\lambda_{ik,f}^m(G_hc_{ik}^m)_f,
+\boxed{
+(R_b^V)_C=\frac{\Delta V_C^n}{\Delta t_n}
++(B_hF^m)_C+|C|\lambda_p,
+}
+$$
+
+with the scalar gauge residual
+
+$$
+\boxed{R_g=\mathbf1^TM_Cp^m=\langle1,p^m\rangle_C.}
+$$
+
+The nonlinear system is exactly
+
+$$
+\boxed{\mathcal R_R(x)=(R_\mu,R_q,R_b^V,R_g)=0.}
+$$
+
+It has $N+N+N+1=3N+1$ equations for $3N+1$ unknowns. No continuity row is dropped and
+the gauge is not an extra equation on $N$ pressure unknowns without an extra scalar.
+Writing $B_h=M_CD_h$,
+$\widetilde A_{K,h}=-B_h(K_f^mG_h)$, and
+
+$$
+\widetilde r=-\frac{\Delta V^n}{\Delta t_n}+B_h\left[K_f^m
+(\widehat\phi_f^mG_h\overline\mu^Q-f^m)\right]
+$$
+
+makes $(R_b^V,R_g)=0$ exactly the bordered block
+
+$$
+\begin{bmatrix}\widetilde A_{K,h}&M_C\mathbf1\\\mathbf1^TM_C&0\end{bmatrix}
+\begin{bmatrix}p^m\\\lambda_p\end{bmatrix}
+=\begin{bmatrix}\widetilde r\\0\end{bmatrix}.
+$$
+
+Multiplication by $\mathbf1^T$ gives
+$\lambda_p|\Omega|=\mathbf1^T\widetilde r$. The active-face incidence has zero sum,
+and the trace certificate gives
+$(\Delta t_n)^{-1}\sum_C\Delta V_C^n=0$ without dividing by and remultiplying by
+$|C|$.
+Therefore exact compatibility forces $\lambda_p=0$. A nonzero multiplier in a computed
+candidate is a residual/failure diagnostic; it never repairs an input trace.
+
+$R_\mu$ has units Pa, $R_q$ has units $\mathrm{m\,s^{-1}}$, $R_b^V$ has units
+$\mathrm{m^3\,s^{-1}}$, $R_g$ has units $\mathrm{Pa\,m^2}$, and $\lambda_p$ has
+units $\mathrm{m\,s^{-1}}$. The derived
+face-definition residuals, retained independently although they add no unknowns, are
+
+$$
+R_{F,f}=F_f^m+K_f^m\left[(G_hp^m)_f
++\widehat\phi_f^m(G_h\overline\mu^Q)_f-f_f^m\right],
 $$
 
 $$
-c_{ik,C}^m=\tfrac12(c_{ik,C}^{n+1}+c_{ik,C}^n),
+R_{j,f}=j_f^m+\beta_f^m(G_h\overline\mu^Q)_f,
+$$
+
+and the algebraic $R_{F_i}$ from the two displayed phase-flux definitions. They have
+flux units $\mathrm{m^2\,s^{-1}}$. If face coefficients are materialized rather than
+inlined, retain identity residuals
+
+$$
+R_{\widehat\phi,f}=\widehat\phi_f^m-(I_h\phi^m)_f,
+\quad
+R_{K,f}=K_f^m-\mathcal H(K_L^m,K_R^m),
+\quad
+R_{\beta,f}=\beta_f^m-\mathcal H(\beta_L^m,\beta_R^m).
+$$
+
+Likewise a cached $\overline\chi_b^Q$ retains its quadrature-definition identity
+residual. Boundary-face residuals are the prescribed values
+$F=j=F_0=F_1=0$; corners add no equation. The exact trace certificate, signed chain
+defect, quadrature-refinement comparison, potential-jump ledger, and pigment residuals
+are scalar/post-block predicates defined in their own sections. None is an uncounted
+unknown in $\mathcal R_R$. These checks catch a materialized derived array that does not
+match the square residual without changing the $3N+1$ count.
+
+### 3.3 Admissible coefficient domain and success predicate
+
+The residual is evaluated only when:
+
+- $\Delta t_n,\ell,b_{\min}$ and all declared reference scales are finite and positive;
+- the certified endpoint gaps and every line value $b_\theta$ satisfy
+  $b_{\theta,C}\ge b_{\min}>0$;
+- $q_1^n,q_1^{n+1}$ and every AVF line value are finite;
+- $\eta(\phi^m)>0$, $M(\phi^m)>0$, and the resulting cell and harmonic face
+  $K^m,\beta^m$ are finite and positive;
+- every quadrature-node $\phi_\theta,\mu_h,\chi_{b,h}$ is finite;
+- the active face graph is connected; $\Phi^{[n]}$ is fixed; and
+- the exact stored compatibility certificate passes before the first nonlinear
+  iteration.
+
+If a constitutive domain additionally requires $0\le\phi\le1$, that is a declared
+coefficient-domain guard. The quartic energy alone is finite outside this interval, so
+no undocumented bound projection is implied. A globalization method may reject trial
+iterates outside the domain but may not clip them.
+
+After nondimensionalization, the independent convergence diagnostics are
+
+$$
+\varepsilon_\mu=
+\frac{\|R_\mu\|_C}
+{\|\overline\mu^Q\|_C+\|\mathcal Q_b\mu_h\|_C
++P_r|\Omega|^{1/2}},
+$$
+
+$$
+\varepsilon_q=
+\frac{\|R_q\|_C}
+{\|\delta_tq_1\|_C+\|D_hF_1\|_C+\|S_1^m\|_C
++(B/T_r)|\Omega|^{1/2}},
+$$
+
+$$
+\varepsilon_b=
+\frac{\|M_C^{-1}R_b^V\|_C}
+{\|\delta_tb\|_C+\|D_hF\|_C+|\lambda_p||\Omega|^{1/2}
++(B/T_r)|\Omega|^{1/2}},
+$$
+
+$$
+\varepsilon_g=\frac{|R_g|}{P_r|\Omega|},
 \qquad
-\lambda_{ik,C}^m=\tfrac12(q_{i,C}^{n+1}+q_{i,C}^n)D_{ik}.
+\varepsilon_{\lambda_p}=\frac{|\lambda_p|}{B/T_r}.
 $$
 
-The upwind donor is selected by the sign of the *accepted* $(F_i)_f^m$ and uses the
-donor cell's midpoint concentration. Once $q_i^{n+1}$ and $F_i^m$ are fixed, this is one
-linear conservative advection--diffusion system per pigment species, though a particular
-linear algorithm is not selected here.
+Each face residual is normalized by the sum of the norms of its assembled flux terms
+plus the declared $F_r$ reference norm. The precise reduction tree and all thresholds
+are preregistered after the tolerance study; no arithmetic-dependent number is invented
+here.
 
-### 3.2 Dependency graph and solve count
+Solver success is the logical **and** of: valid certified input; all nonlinear iterates
+and final coefficients in the admitted domain; $\varepsilon_\mu,\varepsilon_q,
+\varepsilon_b,\varepsilon_g,\varepsilon_{\lambda_p}$ and every derived face residual
+below its frozen threshold; moving-gap quadrature convergence under section 3.4; no
+nonfinite value, iteration-limit exhaustion, or stagnation; and passage of the
+post-solve inventory, work, and bound gates. Otherwise the complete step is rejected and
+the exact prior accepted state is restored. An initial guess, globalization algorithm,
+linear solver, and finite retry schedule remain bounded implementation-plan decisions,
+not missing equations.
+
+### 3.4 AVF evaluation and chain defect
+
+If $\Delta V_C^n=0$ for every cell, Schedule R uses the closed quartic divided
+difference $\mathcal D_W$ and midpoint gradient derivative in the state document.
+There is no line quadrature in this branch. The fixed-gap chain rule is an exact
+polynomial/quadratic identity over the reals; floating-point roundoff and solved
+equation defects are still reported.
+
+If any gap increment is nonzero, the reference realized method uses deterministic
+composite eight-node Gauss--Legendre quadrature on $[0,1]$. On each of $P$ equal panels,
+indexed $0\le k<P$, the nodes and mapped weights are
+
+$$
+\theta_{k,r}=\frac{k+1/2}{P}+\frac{\xi_r}{2P},
+\qquad
+\widehat w_{k,r}=\frac{w_r}{2P},
+\qquad
+w_r=\frac{2}{(1-\xi_r^2)[P_8'(\xi_r)]^2},
+$$
+
+where $\xi_r$ are the eight roots of the standard Legendre polynomial $P_8$.
+
+The same nodes, weights, panel order, cell/face traversal, and reduction tree evaluate
+both $\mu_h$ and $\chi_{b,h}$. Quadrature refinement is a finite outer continuation, not
+an adaptively changing residual inside a nonlinear iteration:
+
+1. Set $P=1$, hold $\mathcal Q_P$ fixed, and solve the complete $3N+1$ system.
+2. If it converges, set $P\leftarrow2P$, use the previous solution only as the declared
+   initial guess, and solve the new fixed-$P$ square system without committing either
+   candidate.
+3. At the refined candidate, evaluate both $\mathcal Q_{P/2}$ and $\mathcal Q_P$ on
+   the same line state. Compare their derivative arrays and signed chain defects, and
+   also compare the two converged endpoint states with a term-scaled norm.
+4. Accept the refined candidate only when the solution change, both derivative
+   differences, the change in normalized chain defect, and the absolute normalized
+   chain defect satisfy their separately preregistered quadrature gates. Otherwise
+   repeat step 2.
+
+A predeclared maximum panel count or any failed intermediate solve terminates with step
+failure, never the last estimate relabeled as converged. Thus every inner problem is
+square and smooth wherever its fixed quadrature integrands are smooth; the outer
+quadrature decision is explicit and deterministic.
+
+For the accepted quadrature arrays define
+
+$$
+\delta_{\rm chain}^Q=E_h^{n+1}-E_h^n
+-\langle\overline\mu^Q,q_1^{n+1}-q_1^n\rangle_C
+-\langle\overline\chi_b^Q,\Delta b^n\rangle_C.
+$$
+
+It has units J and is positive when direct endpoint energy exceeds the quadrature-
+predicted change. This quadrature is not claimed exact for the rational moving-gap line
+integrands. Quadrature continuation makes the defect explicit and controlled; it does not
+turn the AVF literature into a proof of this moving-gap evaluator.
+
+### 3.5 Pigment dependency and solve count
+
+Only after the complete $3N+1$ phase/pressure block passes are $q_0,\phi,F_0,F_1$
+eligible for pigment pre-assembly validation. For carrier $i$, form the fixed active set
+$\mathcal A_i$ and persistent-zero set $\mathcal Z_i$ from the state document. Any
+support transition, invalid/near-zero active carrier, nonzero incident carrier flux on
+$\mathcal Z_i$, unsupported old pigment, or source into $\mathcal Z_i$ rejects the
+whole step before a quotient is evaluated.
+
+For each enabled pigment, the independent unknowns are
+$\{a_{ik,C}^{n+1}:C\in\mathcal A_i\}$ and there is exactly one conservative balance
+equation per active cell,
+
+$$
+\frac{a_{ik,C}^{n+1}-a_{ik,C}^{n}}{\Delta t_n}
++(D_hH_{ik}^m)_C=R_{ik,C}^m,
+\qquad C\in\mathcal A_i,
+$$
+
+with
+
+$$
+c_{ik,C}^m=\tfrac12\left(
+\frac{a_{ik,C}^{n+1}}{q_{i,C}^{n+1}}
++\frac{a_{ik,C}^{n}}{q_{i,C}^{n}}
+\right),
+\qquad
+\lambda_{ik,C}^m=\tfrac12(q_{i,C}^{n+1}+q_{i,C}^{n})D_{ik}.
+$$
+
+Active--active faces use the accepted $(F_i)_f^m$ and its active donor. Faces incident
+on $\mathcal Z_i$ have $F_i=H_{ik}=0$ and no concentration read. Every zero cell has
+the eliminated constraint $a_{ik}^{n+1}=0$. Thus there are
+$|\mathcal A_i|$ unknowns and $|\mathcal A_i|$ equations, and the system is linear once
+the carrier block is accepted. Pigment support change is deliberately rejected rather
+than hidden in an ill-defined row. A phase-only first slice may defer these systems and
+report every pigment gate as not evaluated.
+
+The complete dependency graph is
 
 ```text
-prescribed b^n,b^(n+1), traces
-          |
-          v
-gap admission and compatibility
-          |
-          v
-one nonlinear block: q1^(n+1) <-> AVF mu <-> p^m <-> F^m
-          |
-          +--> derive q0, phi, F0, F1, energy/work diagnostics
-          |
-          v
-one linear conservative scalar solve per supported pigment
-          |
-          v
-bound/support checks; accept all state or commit none
+accepted state -> optional recorded Phi jump -> certified gap/source trace
+       -> exact compatibility and positive/smooth-gap admission
+       -> one square nonlinear block (q1, mu_Q, p, lambda_p)
+       -> quadrature/domain/residual/inventory/work checks
+       -> derive q0, phi, F0, F1
+       -> pigment carrier-domain and fixed-support admission
+       -> one square linear active-set solve per enabled pigment
+       -> pigment inventory/bound checks
+       -> commit every field, or commit none
 ```
 
-The physical block has three cell-scalar fields when the fourth-order phase operator is
-written in mixed form: $q_1$, $\overline\mu$, and $p$. It is **one nonlinear coupled
-solve**, not three sequential physical solves. A linearization exposes one variable-
-coefficient pressure elliptic block and two second-order CH blocks per outer iteration;
-that observation bounds algebraic structure but does not select Newton, Picard,
-multigrid, Krylov, a preconditioner, or an iteration count.
+A linearization of the nonlinear block exposes one bordered variable-coefficient
+pressure block and two second-order CH blocks. That observation bounds algebraic
+structure but selects no Newton/Picard method, solver library, preconditioner, iteration
+count, arithmetic, or GPU layout.
 
-### 3.3 Mass and energy/work statement
+### 3.6 Mass and energy/work statement
 
-Using the AVF chain rule, phase equation, Darcy equation, and summation by parts gives
+Using the quadrature derivatives, phase equation, Darcy equation, and summation by
+parts gives the defect-inclusive moving-gap accounting identity
 
 $$
+\boxed{
 \begin{aligned}
 \frac{E_h^{n+1}-E_h^n}{\Delta t_n}
 &+\|F^m\|_{K^{-1},F}^2
-+\|G_h\overline\mu^m\|_{\beta,F}^2\\
++\|G_h\overline\mu^Q\|_{\beta,F}^2\\
 &=\langle f^m,F^m\rangle_F
-+\langle\overline\chi_b^m-p^m,\delta_tb\rangle_C
-+\langle\overline\mu^m,S_1^m\rangle_C.
-\end{aligned}
++\langle\overline\chi_b^Q-p^m,\delta_tb\rangle_C
++\langle\overline\mu^Q,S_1^m\rangle_C
++\frac{\delta_{\rm chain}^Q}{\Delta t_n},
+\end{aligned}}
 $$
 
-This is **PROJECT-ORIGINAL** for the local moving-gap discrete model. It is an exact
-algebraic identity only for exact discrete derivatives and solved equations. Computed
-runs report the chain, nonlinear, pressure, and work-budget residuals separately.
+up to separately measured equation-solve defects. Equivalently,
 
-At fixed gap, $f=0$, and $S_1=0$,
+$$
+r_E^{\rm corrected}
+=\frac{\Delta E_h}{\Delta t_n}+D_H+D_\phi-W_f-W_b-W_S
+-\frac{\delta_{\rm chain}^Q}{\Delta t_n}
+$$
+
+is the equation/work residual, while the uncorrected left side equals
+$\delta_{\rm chain}^Q/\Delta t_n$ for an exactly solved quadrature system. This is an
+exact bookkeeping identity by the definition of the defect. It is not an exact
+moving-gap AVF energy identity when $\delta_{\rm chain}^Q\ne0$, and the defect is never
+renamed physical work.
+
+At fixed gap, the analytic discrete derivative has
+$\delta_{\rm chain}^{\rm fg}=0$ in exact algebra. With $f=0$ and $S_1=0$,
 
 $$
 E_h^{n+1}-E_h^n
 =-\Delta t_n\left(
 \|F^m\|_{K^{-1},F}^2
-+\|G_h\overline\mu^m\|_{\beta,F}^2
++\|G_h\overline\mu^{\rm fg}\|_{\beta,F}^2
 \right)\le0.
 $$
 
-During moving-gap actuation no monotonic-energy claim is made: the signed formal work
-$\langle\overline\chi_b^m-p^m,\delta_tb\rangle_C$ may supply or remove reduced-model
-energy. It is not physical plate or actuator power.
+A computed run may report monotonicity only after direct endpoint-energy roundoff,
+equation residuals, and the fixed-gap chain check are bounded with the sign-aware gate.
+Near a true rest state it reports equality within that floor, not a fabricated strict
+decrease.
 
-### 3.4 Established and unestablished claims
+During gap actuation no monotonicity claim is made. The signed $W_b$ remains formal
+reduced-model work, not physical plate/actuator power. Force and phase-source work use
+the fixed interval data $f^m,S_1^m$. Potential does not change inside this ledger; the
+between-step jump
 
-- **DIRECTLY ADOPTED, fixed gap only:** AVF methods can reproduce energy conservation or
-  dissipation for several fixed-domain semidiscrete PDEs, including Cahn--Hilliard
+$$
+\Delta\mathcal W_\Phi
+=\langle\rho_0b+\Delta\rho q_1,\Phi^+-\Phi^-\rangle_C
+$$
+
+is a separate exact external-control entry before the next Schedule R solve. This
+ordering prevents potential work, gap work, and material-exchange work from being
+mutually reassigned.
+
+### 3.7 Established and unestablished claims
+
+- **DIRECTLY ADOPTED, fixed domain only:** AVF methods can reproduce energy
+  conservation or dissipation for several semidiscrete PDEs, including
+  Cahn--Hilliard
   ([Celledoni et al.](https://doi.org/10.1016/j.jcp.2012.06.022)).
-- **PROJECT-ORIGINAL:** the coupled face-flux cancellation, local-gap AVF derivatives,
-  pressure work, and shared-flux identity above.
-- **UNRESOLVED:** existence and uniqueness of the nonlinear step, convergence order for
-  local $b$, practical conditioning, and whether a cheaper factorization can retain the
-  same identities.
+- **EXACT PROJECT ALGEBRA:** the fixed-gap quartic divided difference, bordered gauge,
+  shared-face cancellation, certified compatibility, and defect-inclusive accounting.
+- **PROJECT-ORIGINAL ADAPTATION:** the locally moving-gap residual, deterministic
+  quadrature policy, gap work, fixed-support pigment rule, and potential-control
+  ordering. No cited proof covers them.
+- **EMPIRICAL/UNRESOLVED:** nonlinear existence and convergence, the quadrature panel
+  count needed in the admitted regime, practical conditioning, actual space/time order,
+  and whether a cheaper factorization can retain the same identities. The independent
+  manufactured fixture in Test 18 is required evidence for the formal order.
 
-The schedule is selected because it states a falsifiable reference identity, not because
-its nonlinear solve is presumed cheap.
+Schedule R remains a falsifiable reference system. The bounded corrections do not yet
+authorize implementation planning; independent closure verification is pending.
 
 ## 4. Schedule C — coupled nonlinear convex splitting
 
@@ -550,14 +836,14 @@ pressure correction; schedule S shares $F$ but leaves a chemical-potential lag d
 | --- | --- | --- | --- | --- |
 | Published fixed-gap analogue | Feng--Wise/Wise/Chen et al.; mass and energy law for their schemes | Han and Han--Wang; modified energy laws for their fixed-domain schemes | stabilized CH alone under method-specific assumptions | AVF dissipation for several fixed-domain semidiscretizations |
 | Project fixed-gap shared flux | yes | no after phase-first/pressure correction unless recoupled | yes | yes |
-| Project fixed-gap full-H energy statement | derivable for the displayed coupled first-order split | not transferred from cited perturbed/intermediate schemes | not established because of $R_{\rm lag}$ | exact algebraic decay for a converged step |
-| Local moving-gap compatibility | can impose exactly | pressure solve can impose it, but on a different flux | exact | exact |
-| Local moving-gap work | missing geometric convexity proof | missing shared-flux and pressure-correction work | measured residual only | exact reference identity plus computed residuals |
-| Physical block solves per step | one nonlinear $q_1,\mu,p$ block | one nonlinear two-field CH block, then one pressure block | one pressure block, then one linear two-field CH block | one nonlinear $q_1,\mu,p$ block |
-| Pigment | one linear scalar system per species after phase | same, but carrier flux ambiguity must first be resolved | one per species | one per species |
+| Project fixed-gap full-H energy statement | derivable for the displayed coupled first-order split | not transferred from cited perturbed/intermediate schemes | not established because of $R_{\rm lag}$ | exact algebraic decay for a converged step using the analytic quartic discrete derivative |
+| Local moving-gap compatibility | can impose certified exact compatibility | pressure solve can impose compatibility, but on a different flux | can use the certified input | certified input and bordered multiplier |
+| Local moving-gap work | missing geometric convexity proof | missing shared-flux and pressure-correction work | measured residual only | defect-inclusive quadrature work budget; no exact-chain claim when $\delta_{\rm chain}^Q\ne0$ |
+| Physical block solves per step | one nonlinear $q_1,\mu,p$ block | one nonlinear two-field CH block, then one pressure block | one pressure block, then one linear two-field CH block | one square nonlinear $(q_1,\overline\mu^Q,p,\lambda_p)$ block |
+| Pigment | only after the common fixed-support admission rule | same, but carrier flux ambiguity must first be resolved | only after fixed-support admission | one active-set linear system per enabled species; support changes reject |
 | Nonlinear solve | yes | CH step normally yes in convex-split version | no in displayed version | yes |
 | Global reductions/elliptic work | yes | yes | yes | yes, including AVF/work checks |
-| Moving-gap disposition | not selected | rejected | exploratory cost-reduction hypothesis | **selected reference correctness schedule** |
+| Moving-gap disposition | not selected | rejected | exploratory cost-reduction hypothesis | **reference correctness schedule pending independent closure verification** |
 
 “Unconditional energy stability” in the first row is never transported across columns,
 geometries, energy definitions, auxiliary variables, or pressure constraints.
@@ -585,10 +871,11 @@ At minimum, retain separate normalized histories for:
 - Phase 1 balance;
 - chemical-potential/discrete-gradient relation;
 - Darcy constitutive balance;
-- pressure gauge and compatibility;
+- pressure gauge, bordered multiplier, and the exact compatibility certificate;
 - each pigment equation;
-- AVF chain defect;
-- total energy/work budget; and
+- AVF derivative refinement and signed chain defect;
+- raw and defect-corrected energy/work budgets;
+- every between-step potential jump and $\Delta\mathcal W_\Phi$;
 - each native linear and nonlinear algebraic residual.
 
 The stopping rule is a logical **and** across all active physical blocks, not only a
@@ -608,10 +895,12 @@ a plateau well below the discretization changes observed under $\Delta t$ and gr
 refinement, then preregistering a stricter value for evaluation runs. A threshold chosen
 after seeing the desired morphology is invalid.
 
-Any nonfinite value, nonpositive required coefficient, incompatible pressure right side,
-iteration-limit exhaustion, stagnation, failed work residual, or rejected bound/support
-state aborts the whole step. Pigment is not committed if the phase block fails, and no
-partial new state is presented to rendering.
+Any nonfinite value, nonpositive required coefficient, invalid compatibility
+certificate, nonzero bordered-multiplier residual, iteration-limit exhaustion,
+stagnation, quadrature-limit exhaustion, failed work residual, or rejected
+bound/fixed-support state aborts the whole step. Pigment is not assembled if the carrier
+domain fails, is not committed if any block fails, and no partial new state is presented
+to rendering.
 
 ## 10. Determinism requirements
 
@@ -622,6 +911,10 @@ Shared traces and refinement studies require:
 - interval-averaged traces evaluated by a specified deterministic rule;
 - deterministic upwind zero-flux tie handling;
 - deterministic reduction trees for inventories, gauges, residuals, and energy;
+- the certified gap increment's dependent cell, stored nondependent sum, sign-reversed
+  dependent value, and certificate reduction order;
+- fixed Gauss--Legendre node/panel traversal and deterministic panel doubling;
+- explicit ordering and identity of every between-step potential jump;
 - fixed solver initial guesses, iteration order, iteration limits, and retry policy;
 - no convergence decision based on nondeterministic reduction order;
 - a recorded seed and generator if any stochastic fixture is later added; and
@@ -644,7 +937,7 @@ Specific risks are:
 - the mixed fourth-order phase block;
 - nonlinear global coupling in C and R;
 - AVF line-integral evaluation and chain/work reductions in R;
-- absent-carrier conditioning in pigment ratios;
+- active-carrier conditioning and fixed-support rejection in pigment ratios;
 - deterministic reductions and failure reporting; and
 - one all-or-nothing state commit after multi-block convergence.
 
@@ -656,8 +949,9 @@ claim follows.
 
 ## 12. Schedule decision
 
-- **Chosen:** schedule R as the moving-gap reference correctness schedule because it
-  uses one total flux, a compatible pressure, and a discrete two-variable chain rule.
+- **Retained reference:** schedule R because it uses one total flux, a certified
+  compatible pressure, an exact fixed-gap discrete derivative, and an explicit
+  moving-gap quadrature defect. Independent closure verification is still pending.
 - **Retained for fixed-gap comparison:** schedule C, bounded to the fixed-gap energy
   guarantee its algebra supports.
 - **Rejected for the moving-gap reference:** schedule D because its predictor/corrector
@@ -666,6 +960,7 @@ claim follows.
 - **Retained only as an implementation cost hypothesis:** schedule S, because it keeps
   conservation/shared flux but has no proved full-H fixed-gap or moving-gap energy law.
 
-A future double-precision CPU realization of schedule R may be proposed as an oracle for
-the disposable backend. This packet does not implement it, select production arithmetic,
-or excuse a GPU prototype from the same residual and invariant gates.
+A future double-precision CPU realization of schedule R may be proposed as one oracle
+instrument after the corrected specification is independently closed. This packet does
+not implement it, authorize implementation planning, select production arithmetic, or
+excuse any future realization from the same residual and invariant gates.
