@@ -1,6 +1,7 @@
 use serde::Serialize;
 
 use crate::contract::{JACOBIAN_ID, ResearchError, ResolvedRunCard};
+use crate::residual_cpu::{Unknowns, evaluate_schedule_r, prepare_fixed_gap_step_from_card};
 
 #[derive(Debug, Clone)]
 pub struct FdBlockControl {
@@ -440,16 +441,17 @@ where
     })
 }
 
-pub fn finite_difference_jacobian_from_card<F>(
+pub fn finite_difference_schedule_r_from_card(
     card: &ResolvedRunCard,
     x: &[f64],
-    evaluate: F,
-) -> Result<DenseJacobian, ResearchError>
-where
-    F: FnMut(&[f64]) -> Result<Vec<f64>, ResearchError>,
-{
+) -> Result<DenseJacobian, ResearchError> {
+    let step = prepare_fixed_gap_step_from_card(card)?;
+    let n = card.grid().cell_count();
     let controls = controls_from_card(card);
-    let mut result = finite_difference_jacobian(x, &controls, evaluate)?;
+    let mut result = finite_difference_jacobian(x, &controls, |values| {
+        let unknowns = Unknowns::unpack(values, n)?;
+        Ok(evaluate_schedule_r(&step, &unknowns)?.raw)
+    })?;
     result.evidence_authority = "resolved-run-card-authoritative";
     Ok(result)
 }

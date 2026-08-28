@@ -4,7 +4,7 @@ use liquid_light_h_research::jacobian_cpu::{FdBlockControl, FdControls, Stencil}
 use liquid_light_h_research::residual_cpu::{Material, Unknowns};
 use liquid_light_h_research::{
     CertifiedGapIncrement, Grid, ResearchError, RunCard, assemble_integrated_continuity,
-    evaluate_schedule_r, finite_difference_jacobian, finite_difference_jacobian_from_card,
+    evaluate_schedule_r, finite_difference_jacobian, finite_difference_schedule_r_from_card,
     prepare_fixed_gap_step_diagnostic, prepare_fixed_gap_step_from_card,
     verify_directional_derivative,
 };
@@ -356,11 +356,7 @@ fn connected_card_controls_schedule_r_and_direct_columns() {
     let mu =
         liquid_light_h_research::operators_cpu::quartic_divided_difference(0.5, 0.5) * 1.2 / 0.3;
     let x = vec![0.5, mu, 0.0, 0.0];
-    let j = finite_difference_jacobian_from_card(&card, &x, |z| {
-        let u = Unknowns::unpack(z, 1)?;
-        Ok(evaluate_schedule_r(&step, &u)?.raw)
-    })
-    .unwrap();
+    let j = finite_difference_schedule_r_from_card(&card, &x).unwrap();
     assert_eq!(j.evidence_authority, "resolved-run-card-authoritative");
     assert!((j.data[2 * 4 + 3] - 0.0125).abs() < 1e-12);
     assert!((j.data[3 * 4 + 2] - 0.125).abs() < 1e-12);

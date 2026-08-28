@@ -23,7 +23,7 @@ pub mod residual_cpu;
 
 pub use contract::{CertifiedGapIncrement, Grid, ResearchError, ResolvedRunCard, RunCard};
 pub use jacobian_cpu::{
-    controls_from_card, finite_difference_jacobian, finite_difference_jacobian_from_card,
+    controls_from_card, finite_difference_jacobian, finite_difference_schedule_r_from_card,
     verify_directional_derivative,
 };
 pub use residual_cpu::{
