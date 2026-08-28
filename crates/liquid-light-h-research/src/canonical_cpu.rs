@@ -89,7 +89,9 @@ pub fn generate_canonical_suite(
         let mut canonical_bytes = toml::to_string(&card).map_err(|error| {
             ResearchError::new("canonical-card-serialization-v1", error.to_string())
         })?;
-        canonical_bytes.push('\n');
+        if !canonical_bytes.ends_with('\n') {
+            canonical_bytes.push('\n');
+        }
         let resolved = RunCard::parse_and_validate(canonical_bytes.as_bytes())?;
         generated.push(GeneratedCanonicalCard {
             test_ids: scenario.test_ids,

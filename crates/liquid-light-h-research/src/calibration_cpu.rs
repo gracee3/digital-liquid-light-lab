@@ -163,7 +163,9 @@ fn resolve_derived(card: &RunCard) -> Result<(ResolvedRunCard, String), Research
     let mut text = toml::to_string(&card).map_err(|error| {
         ResearchError::new("calibration-card-serialization-v1", error.to_string())
     })?;
-    text.push('\n');
+    if !text.ends_with('\n') {
+        text.push('\n');
+    }
     let resolved = RunCard::parse_and_validate(text.as_bytes())?;
     Ok((resolved, text))
 }
