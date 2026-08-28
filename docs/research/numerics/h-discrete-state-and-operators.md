@@ -96,11 +96,15 @@ gain or lose a factor of cell area.
 | $S_{i,C}^{n+1/2}$ | interval-averaged phase exchange | $\mathrm{m\,s^{-1}}$ | $S_0=-S_1$ cellwise |
 | $R_{ik,C}^{n+1/2}$ | interval-averaged pigment source | $\mathrm{kg\,m^{-2}\,s^{-1}}$ | recorded in the pigment inventory ledger |
 | $F_f$, $j_f$, $(F_i)_f$ | total, diffusive, and phase areal volume flux | $\mathrm{m^2\,s^{-1}}$ | one oriented value is shared by both adjacent cells |
+| $\mathcal F_f=A_fF_f$ | face-integrated total volume rate | $\mathrm{m^3\,s^{-1}}$ | one stored value per face; both adjacent continuity rows reference it with opposite orientation signs |
+| $\Delta\mathcal V_f^n=\Delta t_n\mathcal F_f$ | time-integrated face volume | $\mathrm{m^3}$ | the common $\Delta t_n$ is applied once to the stored face value before paired scatter |
 | $H_{ik,f}$ | complete pigment flux | $\mathrm{kg\,m^{-1}\,s^{-1}}$ | advects with the complete carrier phase flux |
 | $K_f$ | areal Darcy mobility | $\mathrm{m^3\,(Pa\,s)^{-1}}$ | symmetric and strictly positive on an admitted state |
 | $\beta_f=(bM)_f$ | phase mobility coefficient | $\mathrm{m^3\,(Pa\,s)^{-1}}$ | symmetric and nonnegative; the H baseline uses positive $M$ |
 
-The canonical discrete gap rate is always
+The canonical stored gap data are $\Delta V_C^n$ and the once-formed endpoint. A gap
+rate may be derived after certification for admission diagnostics, continuum-form
+reporting, and post-solve work-rate reporting:
 
 $$
 (\delta_t b)_C^{n+1/2}
@@ -109,11 +113,13 @@ $$
 $$
 
 The last difference denotes the increment carried by the same certified trace record;
-it is not re-created by subtracting two independently rounded endpoint files. The
-record stores $b^n$, $\Delta V^n$, the once-formed endpoint
-$b^{n+1}=b^n+\Delta V^n/|C|$, and its construction certificate. Continuity, pressure,
-gap work, and endpoint recovery all read this same increment. A separately sampled or
-re-differenced $b_t$ is prohibited.
+it is not re-created by subtracting two independently rounded endpoint files. This
+rate array is **non-authoritative**: it cannot feed continuity or pressure assembly and
+cannot be used to reconstruct $\Delta V$. The record stores $b^n$, $\Delta V^n$, the
+once-formed endpoint $b^{n+1}=b^n+\Delta V^n/|C|$, and its construction certificate.
+Continuity and pressure consume $\Delta V$ directly in volume units. Gap-rate gates and
+power-form diagnostics derive rates only from the accepted record. A separately sampled
+or re-differenced $b_t$ is prohibited.
 
 ## 3. Inner products and norms
 
@@ -470,10 +476,11 @@ construction:
 4. Store $\Delta V_{C^\dagger}^n=-S^\dagger$ by sign reversal of that same scalar and
    certify the total by adding the dependent value last. Hence
    $\sum_C\Delta V_C^n=S^\dagger-S^\dagger=0$ in the same arithmetic used to build the
-   pressure right side.
+   integrated pressure right side.
 5. Form $\Delta b_C^n=\Delta V_C^n/|C|$ once and
    $b_C^{n+1}=b_C^n+\Delta b_C^n$ once. The stored increment, not endpoint
-   re-subtraction, supplies $\delta_tb$ to every equation and work ledger.
+   re-subtraction, supplies the continuity and pressure rows directly. Any reported
+   $\delta_tb$ is derived later and is not an assembly input.
 
 The certificate contains the raw and admitted trace IDs, $C^\dagger$, reduction order,
 $S^\dagger$, the signed dependent-cell correction relative to the request, its
@@ -488,6 +495,19 @@ lobes and their raw physical-volume intent recorded. The dependent cell corrects
 the remaining discrete construction/reduction residue inside that declared lobe; it
 does not invent the compensating actuation. The raw command, paired mapping, and admitted
 increment remain separately inspectable.
+
+The normative data path is
+
+```text
+gap command
+-> certified stored Delta V
+-> positivity and smooth/slow-history admission
+-> integrated-volume continuity residual
+-> bordered pressure/nonlinear solve
+```
+
+There is no permitted path through a cellwise $\Delta V_C/\Delta t$ array and no later
+multiply-back reconstruction of $\Delta V$.
 
 After balancing, the compiler rechecks every endpoint and straight line state against
 $b_{\min}>0$, and reruns the amplitude, face-slope, rate, and shallow/slow-history
@@ -517,7 +537,7 @@ $$
 F_f=-K_f\left[(G_hp)_f+\widehat\phi_f(G_h\mu)_f-f_f\right].
 $$
 
-Combining it with exact moving-gap continuity produces
+Over the reals, combining it with moving-gap continuity produces the familiar rate form
 
 $$
 D_h\left[K_f\left(G_hp+\widehat\phi_fG_h\mu-f\right)\right]
@@ -545,31 +565,74 @@ $$
 \boxed{\langle1,\delta_tb\rangle_C=0.}
 $$
 
-The gap-history admission step verifies the certificate before any pressure solve. It
-does not repair an incompatible trace by subtracting its mean.
+This rate form is explanatory continuum/discrete notation only. The gap-history
+admission step verifies the stored-volume certificate before any pressure solve, and
+the actual pressure and continuity assembly below never forms a cellwise
+$\Delta V_C/\Delta t$. It does not repair an incompatible trace by subtracting its
+mean.
 
-Let $N=N_xN_y$, let $\mathbf1\in\mathbb R^N$ be the all-ones vector, let
-$M_C=\operatorname{diag}(|C|)$ be the cell mass matrix, and define the integrated
-incidence/divergence operator
+Let $N=N_xN_y$, let $\mathbf1\in\mathbb R^N$ be the all-ones vector, and let
+$M_C=\operatorname{diag}(|C|)$ be the cell mass matrix. For an oriented areal face flux
+$X_f$ define the single face-integrated volume rate and time-integrated face volume
 
 $$
-B_h=M_CD_h,
+\mathcal F_f[X]=A_fX_f,
 \qquad
-(B_hX)_C=\sum_{f\subset\partial C}s_{Cf}A_fX_f.
+\Delta\mathcal V_f^n[X]=\Delta t_n\mathcal F_f[X],
 $$
+
+and the integrated-volume incidence operator
+
+$$
+\boxed{
+(\mathcal B_{\Delta t_n}X)_C
+=\sum_{f\subset\partial C}s_{Cf}\Delta\mathcal V_f^n[X].
+}
+$$
+
+$\mathcal F_f[X]$ has units $\mathrm{m^3\,s^{-1}}$ and
+$\Delta\mathcal V_f^n[X]$ has units $\mathrm{m^3}$. On an interior face, the face
+rate is evaluated once, multiplied by the one common scalar $\Delta t_n$ once, stored,
+and referenced by the two adjacent cells with opposite $s_{Cf}$. A closed-boundary
+face stores exactly zero. In exact algebra
+$\mathcal B_{\Delta t_n}X=\Delta t_nM_CD_hX$, but computing $M_CD_hX$ cellwise and
+then scaling its rows is not the reference floating-point assembly.
+
+The physical integrated continuity residual requested of every cell is
+
+$$
+\boxed{
+R_C^{\rm cont}
+=\Delta V_C^n+(\mathcal B_{\Delta t_n}F)_C=0.
+}
+$$
+
+Every term has volume units. Schedule R's bordered residual retains the existing symbol
+and multiplier:
+
+$$
+\boxed{
+(R_b^V)_C=R_C^{\rm cont}+\Delta t_n|C|\lambda_p.
+}
+$$
+
+Thus the $N$ continuity rows are uniformly scaled by $\Delta t_n$ relative to their
+former rate form. The unknown $\lambda_p$ and its units $\mathrm{m\,s^{-1}}$ do not
+change.
 
 The reference pressure representation stores all $N$ pressure values and the scalar
-compatibility multiplier $\lambda_p$. To ensure the pressure system uses the stored
-volume increment without a divide-then-multiply round trip, its upper rows are assembled
-in integrated cell-volume-rate units. Define
+compatibility multiplier $\lambda_p$. Define the uniformly scaled pressure operator and
+non-pressure right side
 
 $$
-\widetilde A_{K,h}=-B_h(K_fG_h)=M_CA_{K,h},
+\widetilde A_{K,h}^{\Delta V}
+=-\mathcal B_{\Delta t_n}(K_fG_h),
 $$
 
 $$
-\widetilde r=-\frac{\Delta V}{\Delta t}
-+B_h\left[K_f(\widehat\phi_fG_h\mu-f)\right].
+\widetilde r^{\Delta V}
+=-\Delta V
++\mathcal B_{\Delta t_n}\left[K_f(\widehat\phi_fG_h\mu-f)\right].
 $$
 
 The pressure/gauge block is the explicit bordered system
@@ -577,17 +640,17 @@ The pressure/gauge block is the explicit bordered system
 $$
 \boxed{
 \begin{bmatrix}
-\widetilde A_{K,h}&M_C\mathbf1\\
+\widetilde A_{K,h}^{\Delta V}&\Delta t_nM_C\mathbf1\\
 \mathbf1^TM_C&0
 \end{bmatrix}
 \begin{bmatrix}p\\\lambda_p\end{bmatrix}
-=\begin{bmatrix}\widetilde r\\0\end{bmatrix}.
+=\begin{bmatrix}\widetilde r^{\Delta V}\\0\end{bmatrix}.
 }
 $$
 
-$\widetilde A_{K,h}p$, $\widetilde r$, and
-$\lambda_pM_C\mathbf1$ have units $\mathrm{m^3\,s^{-1}}$; the scalar gauge row has units
-$\mathrm{Pa\,m^2}$. The lower row is exactly the area-weighted gauge
+$\widetilde A_{K,h}^{\Delta V}p$, $\widetilde r^{\Delta V}$, and
+$\Delta t_n\lambda_pM_C\mathbf1$ have units $\mathrm{m^3}$; the scalar gauge row has
+units $\mathrm{Pa\,m^2}$. The lower row is exactly the unchanged area-weighted gauge
 
 $$
 \boxed{\langle1,p\rangle_C=0.}
@@ -598,33 +661,73 @@ vectors inside an algebraically equivalent realization of this bordered system w
 leaving the physical right side unchanged. Pinning an arbitrary cell or dropping a
 continuity row is not the reference gauge; either would define a different residual.
 
-Left-multiplying the integrated upper block by $\mathbf1^T$ gives
+Left-multiplying the integrated-volume upper block by $\mathbf1^T$ gives
 
 $$
-\lambda_p\,\mathbf1^TM_C\mathbf1=\mathbf1^T\widetilde r.
+\Delta t_n\lambda_p\,\mathbf1^TM_C\mathbf1
+=\mathbf1^T\widetilde r^{\Delta V}.
 $$
 
-Both active-face incidence sums vanish by consuming each stored face contribution once
-with each sign. Therefore the certified compatibility
-$\sum_C\Delta V_C=0$ implies
-$\mathbf1^T\widetilde r=0$ in the certificate/face-pair arithmetic and hence
-$\lambda_p=0$ because
-$\mathbf1^TM_C\mathbf1=|\Omega|>0$. Conversely, a nonzero right-side mean would appear
-as a nonzero $\lambda_p$; it is a rejected input certificate, not permission to solve a
-modified continuity equation.
+Each active interior-face contribution in $\widetilde r^{\Delta V}$ is the same stored
+time-integrated volume with opposite signs, and each boundary contribution is stored
+zero. The actual assembly certificate is evaluated in this reference order:
 
-The compatibility diagnostic reports both the signed defect and
+$$
+\boxed{
+\mathcal C_{\rm asm}
+=-\left(S^\dagger-S^\dagger\right)
++\sum_{f\in\mathcal F_{\rm int}}
+\left(\Delta\mathcal V_f-\Delta\mathcal V_f\right)
++\sum_{f\subset\partial\Omega}0
+=0.
+}
+$$
+
+The certificate consumes the exact stored $\Delta V$ values and the exact stored face
+objects used by the pressure right side; it is not inferred by summing independently
+formed cell rates. Hence $\mathbf1^T\widetilde r^{\Delta V}=0$ in the declared
+certificate ordering, and since $\Delta t_n>0$ and
+$\mathbf1^TM_C\mathbf1=|\Omega|>0$, the exact algebra gives $\lambda_p=0$. Conversely,
+failure of the trace or assembled face-pair certificate rejects the interval before the
+nonlinear solve; a nonzero multiplier is never permission to repair it.
+
+This statement does not claim that arbitrary floating-point row accumulation, matrix
+application, or a later reduction is bitwise exact merely because the real-number
+identity holds. The certified quantities are the dependent-last stored-volume sum,
+one-time-scaled stored face values, their paired signs, and exact boundary zeros.
+Materialized cell-row sums, nonlinear residuals, and the computed multiplier remain
+numerical diagnostics. An optimized assembly must demonstrate identity of those stored
+inputs and signs with the reference ordering. It may use algebraic row scaling as a
+preconditioner, but it may not construct $\Delta V/\Delta t$, reconstruct $\Delta V$
+from rates, or use such a rate array to define pressure compatibility.
+
+The compatibility report retains the exact Boolean trace and assembly certificates and
+the normalized stored-volume defect
 
 $$
 \varepsilon_{\rm compat}
-=\frac{|\sum_C\Delta V_C|/\Delta t}
-{\sum_C|\Delta V_C|/\Delta t+(B/T_r)|\Omega|},
+=\frac{|\sum_C\Delta V_C|}
+{\sum_C|\Delta V_C|+B|\Omega|},
 $$
 
-where $B$ and $T_r$ are declared physical reference scales. The positive reference
-term avoids a precision-dependent denominator at rest; it is not a pass tolerance.
-Failure reports the step, signed missing volume rate, normalized defect, trace ID, and
-whether the input was analytically or discretely volume-neutral.
+where $B$ is the declared gap scale. A deterministic reduction of a materialized
+$\widetilde r^{\Delta V}$ must additionally report
+
+$$
+\varepsilon_{\rm rhs}^{\rm mat}
+=\frac{\left|\operatorname{reduce}_C
+(\widetilde r_C^{\Delta V})\right|}
+{\sum_C|\widetilde r_C^{\Delta V}|+B|\Omega|}
+$$
+
+and its signed numerator in $\mathrm{m^3}$. That one completed scalar may be divided by
+$\Delta t_n$ for a rate diagnostic only. Neither numerical value is the compatibility
+certificate. The positive reference term avoids a precision-dependent denominator at
+rest; it is not a pass tolerance. A structural-certificate failure rejects before the
+solve; a materialized residual outside its later preregistered arithmetic envelope is a
+distinct floating-assembly failure. Failure reports the step, signed missing volume,
+normalized defect, trace ID, exact structural check that failed, and whether the
+request was analytically or discretely volume-neutral.
 
 ## 9. Phase, material exchange, and pigment fluxes
 
@@ -832,7 +935,8 @@ For independent closure verification, the corrected discrete contract fixes:
 5. a split second-order CH representation;
 6. direct zero boundary fluxes, neutral reflected scalar ghosts, and independent corner
    faces;
-7. certified stored volume increments and the bordered mean-zero pressure gauge;
+7. certified stored volume increments, one-time-scaled shared face volumes, and the
+   bordered mean-zero pressure gauge in integrated volume units;
 8. $q_0=b-q_1$ and $\phi=q_1/b$ recovery without remapping or clipping;
 9. cellwise equal-and-opposite material exchange;
 10. a fixed-support complete carrier-phase pigment flux with deterministic donor and
@@ -843,5 +947,5 @@ For independent closure verification, the corrected discrete contract fixes:
 
 This document does **not** freeze arithmetic precision, data format, memory layout,
 linear/nonlinear algorithm, preconditioner, implementation API, resolution, or
-production tolerances. Bounded corrections are incorporated; independent closure
-verification remains pending.
+production tolerances. HDA-003 is corrected in integrated volume units; targeted
+closure verification remains pending.

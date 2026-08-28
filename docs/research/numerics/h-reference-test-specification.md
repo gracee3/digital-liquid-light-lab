@@ -220,7 +220,8 @@ Every test retains:
 - $E_h,D_H,D_\phi,W_f,W_b,W_S$, $\delta_{\rm chain}^Q$,
   $r_E^{\rm raw}$, and $r_E^{\rm corrected}$ separately;
 - exact gap certificates, raw/admitted trace IDs, balancing corrections, pressure
-  compatibility, gauge, and $\lambda_p$;
+  compatibility, the shared-face integrated assembly certificate, its materialized-row
+  roundoff diagnostic, gauge, and $\lambda_p$;
 - quadrature panel/refinement histories and every between-step potential jump with
   $\Delta\mathcal W_\Phi$;
 - active/persistent-zero carrier sets, rejected support transitions, and eliminated
@@ -310,7 +311,8 @@ constant supported pigment concentration. Run the full $0\le t\le1$ cycle.
 Measure:
 
 - the exact stored gap-volume certificate and raw/admitted correction at every step;
-- local $r_b^V$ and $M_C^{-1}r_b^V$;
+- the integrated assembly certificate, local volume-unit $r_b^V$, and
+  $M_C^{-1}r_b^V$;
 - $q_i-\alpha_i b$ for both phases;
 - phase and pigment inventories;
 - boundary flux;
@@ -326,9 +328,12 @@ has no chemical gradient and isolates the kinematics.
 ## 8. Test 5 — pressure compatibility and admissible history
 
 Use the same admitted $b(t)$, uniform $\phi_c$, and zero differential force. At every
-step verify the stored $\Delta V$ certificate, form the pressure right side
-independently from that same increment, and retain its weighted sum before the solve.
-Solve the bordered system and reconstruct $F$.
+step verify the stored $\Delta V$ certificate. Form the pressure right side directly in
+volume units: apply the one common $\Delta t$ once to each stored face-integrated
+volume rate, share that result with opposite signs, use exact-zero boundary values, and
+consume the original stored $\Delta V$ without division. Retain the exact structural
+certificate and a separate deterministic reduction of the materialized cell rows
+before the solve. Solve the bordered system and reconstruct $F$.
 
 Negative control: create a distinct trace ID
 
@@ -342,11 +347,13 @@ correction for diagnostics, it must record that new actuation and reject it unde
 correction-provenance/smoothness gate; it may not silently relabel the request as a
 paired trace. No pressure iteration occurs.
 
-Pass interpretation: the admissible certificate is exactly zero-sum, its independently
-assembled right side is mean-free, $\lambda_p$ converges to zero, and the pressure/
-continuity residuals pass. The negative control returns an incompatibility/provenance
-reason with signed missing volume and commits no state. A tolerance-only pass or
-“solver converged” on the bad trace is a failure.
+Pass interpretation: the admissible stored-volume and actual integrated-assembly
+certificates both pass, $\lambda_p$ converges to its calibrated solver floor, and the
+volume-unit pressure/continuity residuals pass. The materialized-row floating residual
+is reported separately from the exact certificates and nonlinear tolerance. The
+negative control returns an incompatibility/provenance reason with signed missing
+volume and commits no state. A tolerance-only pass, a cellwise $\Delta V/\Delta t$
+pressure input, or “solver converged” on the bad trace is a failure.
 
 ## 9. Test 6 — phase-inventory conservation
 
@@ -443,12 +450,22 @@ requires its own proof/gate; it cannot inherit this result.
 ## 13. Test 10 — moving-gap work budget
 
 Use $\phi_s$ and the paired press/lift history, with zero source/nonconservative force.
-Run the full cycle. Measure stepwise and cumulative
+Run the full cycle. The authoritative per-step reduced gap work is assembled directly
+from the certified increments,
+
+$$
+\Delta\mathcal W_b^{\rm red}
+=\sum_C(\chi_{b,C}-p_C)\Delta V_C.
+$$
+
+Only after that scalar is complete may its diagnostic power be formed as
+$W_b=\Delta\mathcal W_b^{\rm red}/\Delta t$. Measure stepwise and cumulative
 
 $$
 \Delta E_h/\Delta t,
 \quad D_H,\quad D_\phi,\quad
-W_b=\langle\chi_b-p,\delta_tb\rangle_C,
+\Delta\mathcal W_b^{\rm red},\quad
+W_b=\Delta\mathcal W_b^{\rm red}/\Delta t,
 \quad \delta_{\rm chain}^Q/\Delta t,
 \quad r_E^{\rm raw},\quad r_E^{\rm corrected},
 $$
@@ -578,8 +595,10 @@ partial output is a gate failure.
 Use one admissible press/lift step from Test 10. Solve in the mean-zero gauge. Then add a
 declared constant $c_p=P_r/3$ to the accepted pressure for diagnostic evaluation only.
 
-Compare $G_hp$, $F$, $F_i$, phase residual, pigment flux, and
-$-\langle p,\delta_tb\rangle_C$ before and after the shift.
+Compare $G_hp$, $F$, $F_i$, phase residual, pigment flux, and the authoritative
+per-step pressure work $-\sum_Cp_C\Delta V_C$ before and after the shift. The diagnostic
+power $-\sum_Cp_C\Delta V_C/\Delta t$ may also be reported, but it is obtained only by
+dividing the completed scalar work and never by a cell-rate assembly.
 
 Pass interpretation: gradients, fluxes, transported state, and work agree at the
 deterministic evaluation floor while the raw pressure mean shifts by $c_p$. A pinned-cell
@@ -776,15 +795,23 @@ $$
 and both continuity quantities
 
 $$
-e_{b,\rm solve}=\|\delta_tb_h+D_hF_h\|_C,
+e_{b,\rm solve}^{V}
+=\left\|M_C^{-1}\left[\Delta V+\mathcal B_{\Delta t}F_h\right]\right\|_C,
 $$
 
 $$
-e_{b,\rm oracle}=\left\|
+e_{b,\rm oracle}^{\rm rate}=\left\|
 \delta_t\mathcal P_Cb^{\rm ex}
 +D_h\mathcal P_FF^{\rm ex}(t^m)
 \right\|_C.
 $$
+
+The first quantity is derived from the actual integrated governing residual and retains
+its own volume/gap-increment normalization. The second is an independently sampled
+continuum rate-error diagnostic; it never feeds pressure assembly. If an integrated
+oracle error is desired, form the continuum face-time integrals independently and
+compare them directly with $\Delta V$, rather than reconstructing $\Delta V$ from a
+rounded rate array.
 
 Normalize each by the matching oracle norm plus its declared positive physical
 reference scale. Also retain pointwise maxima, the chemical residual $R_\mu$, the
@@ -821,7 +848,153 @@ Manufactured convergence does not replace them because a nonzero truncation erro
 coexist with exact discrete conservation, while an internally reused wrong stencil can
 pass an identity test and fail this independent oracle.
 
-## 22. Cross-test sensitivity obligations
+## 22. Test 19 — HDA-003 integrated-continuity arithmetic regression
+
+This is a discrete assembly regression, not a physical actuation or precision choice.
+Use a closed $3\times1$ auxiliary finite-volume grid with cells
+$C_1,C_2,C^\dagger$, two interior faces $f_{12},f_{2\dagger}$ oriented left to right,
+and exact-zero flux on every exterior face. Declare $C^\dagger$ before constructing the
+increment. Let $V_r=BL^2$ be the run's volume scale and define the dyadic auxiliary
+increment unit $V_a=2^{-20}V_r$. Start from uniform $b_C^n=B$ on the equal-area
+$3\times1$ cells. Store the two nondependent values and dependent-last balance
+
+$$
+\Delta V_1=0.1V_a,
+\qquad
+\Delta V_2=0.2V_a,
+\qquad
+\Delta V_\dagger=-S^\dagger,
+\qquad
+S^\dagger=\operatorname{reduce}(\Delta V_1,\Delta V_2).
+$$
+
+All three increments are unequal and nonzero. The fixture record stores their native
+bit patterns, the declared reduction order $(C_1,C_2)$, the sign-reversed dependent
+value, and the dependent-last certificate. It then forms and admits the physical gap
+endpoints once. Their gap changes are approximately $3\times10^{-7}B$,
+$6\times10^{-7}B$, and $-9\times10^{-7}B$, respectively, so positivity is explicit;
+all ordinary trace-admission checks are still evaluated. If a declared H envelope
+rejects even this fixed fixture, the test reports that rejection rather than changing a
+gap or increment.
+
+### 22.1 Independent rate-rounding witness
+
+The following binary64 witness is a required independent artifact demonstrating why
+the prohibited rate assembly is not equivalent. It does not select arithmetic for a
+future backend; every eventual implementation additionally repeats the fixture in its
+declared arithmetic.
+
+```text
+Delta V_1:          0x1.999999999999ap-4 V_a
+Delta V_2:          0x1.999999999999ap-3 V_a
+S-dagger:           0x1.3333333333334p-2 V_a
+Delta V_dagger:    -0x1.3333333333334p-2 V_a
+dependent-last sum: 0x0.0p+0 V_a
+
+Delta t = 0.1 = 0x1.999999999999ap-4 T_r
+independent rate sum:
+ -0x1.0000000000000p-51 V_a/T_r
+
+Delta t = 1/60 = 0x1.1111111111111p-6 T_r
+independent rate sum:
+ -0x1.0000000000000p-48 V_a/T_r
+```
+
+For $\Delta t=0.1$, the three independently rounded rates are
+$1$, $2$, and $-3.0000000000000004$ in $V_a/T_r$; for $1/60$ they are
+$6$, $12$, and $-18.000000000000004$. The nonzero sums must be reproduced by the
+independent witness evaluator and recorded. This path is then discarded: it cannot
+provide a pressure input, compatibility decision, or correction to the stored volumes.
+
+### 22.2 Shared-face integrated assembly
+
+Choose constant positive permeability, constant phase, and zero chemical gradient.
+Prescribe the two finite, nonzero, face-integrated non-pressure volume rates
+
+$$
+\mathcal G_{12}=0.25\,V_a/T_r,
+\qquad
+\mathcal G_{2\dagger}=-0.375\,V_a/T_r
+$$
+
+through the declared force data. These dyadic rate values and their oriented signs are
+part of the fixture rather than later tuning parameters.
+
+For each of the two time steps above:
+
+1. evaluate each $\mathcal G_f$ once;
+2. form $g_f=\operatorname{fl}(\Delta t\,\mathcal G_f)$ once;
+3. reference that exact stored $g_f$ with opposite signs in its two adjacent cell rows;
+4. store every exterior contribution as exact zero; and
+5. construct the integrated non-pressure right side directly as
+
+   $$
+   \begin{bmatrix}
+   -\Delta V_1+g_{12}\\
+   -\Delta V_2-g_{12}+g_{2\dagger}\\
+   -\Delta V_\dagger-g_{2\dagger}
+   \end{bmatrix}.
+   $$
+
+The actual structural compatibility certificate is
+
+$$
+\boxed{
+-\left(S^\dagger-S^\dagger\right)
++(g_{12}-g_{12})
++(g_{2\dagger}-g_{2\dagger})=0.
+}
+$$
+
+It uses the same stored increments and face objects as the three rows. A separately
+reduced sum of the materialized rows is retained as floating assembly residual in
+$V_a$, but it is not substituted for the exact structural certificate and is not mixed
+with nonlinear tolerance. The required binary64 artifact evaluates each displayed row
+from left to right and reduces rows in $(C_1,C_2,C^\dagger)$ order. With the prescribed
+rates, that materialized reduction is $0$ at $\Delta t=0.1$ and
+$-0x1.0000000000000p-56\,V_a$ at $\Delta t=1/60$. The latter is later-arithmetic
+roundoff, not failure of the stored-volume or shared-object certificate. Other declared
+arithmetic modes record their own result without changing any physical increment.
+
+Run the bordered pressure preflight and solve using the integrated operator
+$\widetilde A_{K,h}^{\Delta V}$, the uniformly scaled multiplier column
+$\Delta tM_C\mathbf1$, and the unchanged mean-zero gauge. The pressure-dependent face
+flux is likewise evaluated once per interior face and paired. Exact algebra predicts
+$\lambda_p=0$; the computed $\lambda_p$ and integrated cell residual are compared with
+their preregistered solver/tolerance floors. The test records separately:
+
+- the exact stored-volume certificate;
+- the exact shared-object/sign assembly certificate;
+- the floating materialized-row reduction before the solve;
+- native linear and nonlinear residuals; and
+- the computed gauge and $\lambda_p$ histories.
+
+### 22.3 Pass and failure interpretation
+
+Pass requires both exact certificates for both awkward time steps, nonzero internal
+face values, exact-zero external values, an unchanged hash of every $b$ and $\Delta V$
+record, a converged integrated bordered residual, and $\lambda_p$ at the calibrated
+solver floor. The old independently divided rate sums must reproduce the nonzero
+counterexample but must never enter the solve.
+
+The following fail distinctly:
+
+- changing any physical gap or local $\Delta V$ to repair the rate witness is a trace-
+  provenance failure;
+- reconstructing $\Delta V$ by multiplying rounded rates by $\Delta t$ is an assembly
+  failure;
+- unequal stored face values or signs on the two sides of one face are an assembly-
+  certificate failure before nonlinear iteration;
+- an exact-certificate pass with an excessive materialized-row residual is a floating
+  assembly/tolerance-separation failure; and
+- a valid assembled right side with an unconverged bordered residual or multiplier is
+  a solver failure, not a compatibility failure.
+
+No universal numeric tolerance is assigned. Row, solve, and multiplier thresholds are
+calibrated only after arithmetic is selected and remain separate from the Boolean
+stored-volume and assembly certificates.
+
+## 23. Cross-test sensitivity obligations
 
 The following are independent axes, not interchangeable tuning knobs:
 
@@ -841,7 +1014,7 @@ claim, with all other physical inputs fixed. Interface-width and grid refinement
 be collapsed into one sweep because changing $\ell$ changes the continuum model while
 changing $h$ changes its discretization.
 
-## 23. Pass/fail report format
+## 24. Pass/fail report format
 
 For each test, report:
 

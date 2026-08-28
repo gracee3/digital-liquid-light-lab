@@ -19,8 +19,8 @@ This document compares four schedules:
 4. a monolithic average-vector-field (AVF) discrete-gradient schedule that supplies the
    reference moving-gap conservation/work algebra.
 
-Only schedule 4 is retained as the **reference correctness schedule pending independent
-closure verification**. That choice is not implementation authorization or a
+Only schedule 4 is retained as the **reference correctness schedule pending targeted
+HDA-003 closure verification**. That choice is not implementation authorization or a
 production-solver decision and does not select a nonlinear algorithm. A future proposed
 implementation schedule may differ only after it reproduces the reference invariants
 and work residuals on the declared gates.
@@ -37,7 +37,9 @@ Prescribed forcing and sources use the exact interval averages supplied by the t
 denoted $f^m$, $S_1^m$, and $R_{ik}^m$. A point sample at $t^{n+1/2}$ is equivalent only
 when the trace definition makes it so. The gap rate is the certified stored increment
 $\delta_tb_C=\Delta V_C^n/(|C|\Delta t_n)$, never a separately sampled derivative or
-a subtraction of independently rounded endpoints.
+a subtraction of independently rounded endpoints. It is a non-authoritative derived
+quantity for admission and post-solve reporting. Schedule R continuity and pressure
+assembly consume $\Delta V_C^n$ directly and never consume the cellwise rate array.
 
 The potential policy is discrete and ordered. Starting from an accepted state at
 $t^n$: (1) an optional control boundary changes $\Phi^-\to\Phi^+$ while
@@ -76,11 +78,15 @@ convergence by fiat.
 
 ## 2. Non-negotiable coupling identities
 
-The interval has exactly one total face flux $F^{n+1/2}$. The same stored value must
-appear in
+The interval has exactly one total face flux $F^{n+1/2}$. Its one stored face-integrated
+volume rate $\mathcal F_f=A_fF_f$ must appear in integrated continuity, while that same
+$F_f$ must appear in phase transport:
 
 $$
-\delta_tb+D_hF^{n+1/2}=0
+\boxed{
+\Delta V_C^n+
+\sum_{f\subset\partial C}s_{Cf}\Delta t_n\mathcal F_f^{n+1/2}=0
+}
 $$
 
 and
@@ -99,7 +105,9 @@ $$
 
 These equalities are stricter than “use the same velocity field” in prose. They require
 the same face array, orientation, interpolation, coefficient time level, and accepted
-nonlinear iterate. A predictor flux and its pressure-corrected flux are different fluxes.
+nonlinear iterate. The time-integrated face volume is formed once per face and shared by
+both adjacent continuity rows. A predictor flux and its pressure-corrected flux are
+different fluxes.
 
 ## 3. Schedule R — monolithic moving-gap discrete gradient
 
@@ -149,6 +157,19 @@ F_f^m=-K_f^m\left[(G_hp^m)_f
 j_f^m=-\beta_f^m(G_h\overline\mu^Q)_f.
 $$
 
+For continuity, form exactly one integrated face volume rate and one time-integrated
+face volume per face,
+
+$$
+\mathcal F_f^m=A_fF_f^m,
+\qquad
+\Delta\mathcal V_f^m=\Delta t_n\mathcal F_f^m.
+$$
+
+The latter is stored once and scattered with opposite orientation signs to adjacent
+cells. Closed-boundary values are exactly zero. No cellwise gap-rate array is derived
+inside this dependency path.
+
 Finally derive
 
 $$
@@ -187,8 +208,10 @@ $$
 
 $$
 \boxed{
-(R_b^V)_C=\frac{\Delta V_C^n}{\Delta t_n}
-+(B_hF^m)_C+|C|\lambda_p,
+(R_b^V)_C
+=\Delta V_C^n
++\sum_{f\subset\partial C}s_{Cf}\Delta\mathcal V_f^m
++\Delta t_n|C|\lambda_p,
 }
 $$
 
@@ -206,32 +229,47 @@ $$
 
 It has $N+N+N+1=3N+1$ equations for $3N+1$ unknowns. No continuity row is dropped and
 the gauge is not an extra equation on $N$ pressure unknowns without an extra scalar.
-Writing $B_h=M_CD_h$,
-$\widetilde A_{K,h}=-B_h(K_f^mG_h)$, and
+Let $\mathcal B_{\Delta t_n}$ be the integrated-volume face-incidence assembly from the
+state document. Writing
+$\widetilde A_{K,h}^{\Delta V}=-\mathcal B_{\Delta t_n}(K_f^mG_h)$ and
 
 $$
-\widetilde r=-\frac{\Delta V^n}{\Delta t_n}+B_h\left[K_f^m
+\widetilde r^{\Delta V}
+=-\Delta V^n+\mathcal B_{\Delta t_n}\left[K_f^m
 (\widehat\phi_f^mG_h\overline\mu^Q-f^m)\right]
 $$
 
 makes $(R_b^V,R_g)=0$ exactly the bordered block
 
 $$
-\begin{bmatrix}\widetilde A_{K,h}&M_C\mathbf1\\\mathbf1^TM_C&0\end{bmatrix}
+\begin{bmatrix}
+\widetilde A_{K,h}^{\Delta V}&\Delta t_nM_C\mathbf1\\
+\mathbf1^TM_C&0
+\end{bmatrix}
 \begin{bmatrix}p^m\\\lambda_p\end{bmatrix}
-=\begin{bmatrix}\widetilde r\\0\end{bmatrix}.
+=\begin{bmatrix}\widetilde r^{\Delta V}\\0\end{bmatrix}.
 $$
 
 Multiplication by $\mathbf1^T$ gives
-$\lambda_p|\Omega|=\mathbf1^T\widetilde r$. The active-face incidence has zero sum,
-and the trace certificate gives
-$(\Delta t_n)^{-1}\sum_C\Delta V_C^n=0$ without dividing by and remultiplying by
-$|C|$.
-Therefore exact compatibility forces $\lambda_p=0$. A nonzero multiplier in a computed
-candidate is a residual/failure diagnostic; it never repairs an input trace.
+$\Delta t_n\lambda_p|\Omega|=\mathbf1^T\widetilde r^{\Delta V}$. The declared
+assembly certificate consumes the actual stored $\Delta V$ values, then consumes every
+time-integrated interior-face value once with each sign and every boundary value as
+exact zero. Therefore
+
+$$
+\mathbf1^T\widetilde r^{\Delta V}
+=-\sum_C\Delta V_C^n
++\sum_{f\in\mathcal F_{\rm int}}
+(\Delta\mathcal V_f^m-\Delta\mathcal V_f^m)=0
+$$
+
+in that certificate ordering. Since $\Delta t_n>0$, exact compatibility forces
+$\lambda_p=0$. A failed trace or assembled face-pair certificate rejects before the
+first nonlinear iteration. A nonzero multiplier in a computed candidate is a
+residual/failure diagnostic; it never repairs an input trace.
 
 $R_\mu$ has units Pa, $R_q$ has units $\mathrm{m\,s^{-1}}$, $R_b^V$ has units
-$\mathrm{m^3\,s^{-1}}$, $R_g$ has units $\mathrm{Pa\,m^2}$, and $\lambda_p$ has
+$\mathrm{m^3}$, $R_g$ has units $\mathrm{Pa\,m^2}$, and $\lambda_p$ has
 units $\mathrm{m\,s^{-1}}$. The derived
 face-definition residuals, retained independently although they add no unknowns, are
 
@@ -264,6 +302,13 @@ are scalar/post-block predicates defined in their own sections. None is an uncou
 unknown in $\mathcal R_R$. These checks catch a materialized derived array that does not
 match the square residual without changing the $3N+1$ count.
 
+This upper block is precisely the former rate block multiplied by the one common
+$\Delta t_n$ in exact algebra. The reference floating assembly nevertheless scales
+each face contribution once before paired scatter and never independently evaluates
+$\Delta V_C^n/\Delta t_n$. An internal preconditioner may rescale equations only if
+its reported governing residual and compatibility checks remain the integrated-volume
+ones and it demonstrates equivalence to this ordering.
+
 ### 3.3 Admissible coefficient domain and success predicate
 
 The residual is evaluated only when:
@@ -276,8 +321,8 @@ The residual is evaluated only when:
   $K^m,\beta^m$ are finite and positive;
 - every quadrature-node $\phi_\theta,\mu_h,\chi_{b,h}$ is finite;
 - the active face graph is connected; $\Phi^{[n]}$ is fixed; and
-- the exact stored compatibility certificate passes before the first nonlinear
-  iteration.
+- the exact stored-volume and integrated face-pair assembly certificates pass before
+  the first nonlinear iteration.
 
 If a constitutive domain additionally requires $0\le\phi\le1$, that is a declared
 coefficient-domain guard. The quartic energy alone is finite outside this interval, so
@@ -303,8 +348,10 @@ $$
 $$
 \varepsilon_b=
 \frac{\|M_C^{-1}R_b^V\|_C}
-{\|\delta_tb\|_C+\|D_hF\|_C+|\lambda_p||\Omega|^{1/2}
-+(B/T_r)|\Omega|^{1/2}},
+{\|\Delta b\|_C
++\|M_C^{-1}\mathcal B_{\Delta t_n}F\|_C
++\Delta t_n|\lambda_p||\Omega|^{1/2}
++B|\Omega|^{1/2}},
 $$
 
 $$
@@ -318,7 +365,8 @@ plus the declared $F_r$ reference norm. The precise reduction tree and all thres
 are preregistered after the tolerance study; no arithmetic-dependent number is invented
 here.
 
-Solver success is the logical **and** of: valid certified input; all nonlinear iterates
+Solver success is the logical **and** of: valid certified input and integrated assembly;
+all nonlinear iterates
 and final coefficients in the admitted domain; $\varepsilon_\mu,\varepsilon_q,
 \varepsilon_b,\varepsilon_g,\varepsilon_{\lambda_p}$ and every derived face residual
 below its frozen threshold; moving-gap quadrature convergence under section 3.4; no
@@ -443,8 +491,37 @@ count, arithmetic, or GPU layout.
 
 ### 3.6 Mass and energy/work statement
 
-Using the quadrature derivatives, phase equation, Darcy equation, and summation by
-parts gives the defect-inclusive moving-gap accounting identity
+Using the quadrature derivatives, phase equation, Darcy equation, the integrated-volume
+continuity residual, and summation by parts gives the authoritative per-step accounting
+identity
+
+$$
+\boxed{
+\begin{aligned}
+E_h^{n+1}-E_h^n
+&+\Delta t_n\|F^m\|_{K^{-1},F}^2
++\Delta t_n\|G_h\overline\mu^Q\|_{\beta,F}^2\\
+&=\Delta t_n\langle f^m,F^m\rangle_F
++\Delta\mathcal W_b^{\rm red}
++\Delta t_n\langle\overline\mu^Q,S_1^m\rangle_C
++\delta_{\rm chain}^Q,
+\end{aligned}}
+$$
+
+where the formal reduced-model gap work is evaluated directly from the certified
+stored volume increments,
+
+$$
+\boxed{
+\Delta\mathcal W_b^{\rm red}
+=\sum_C(\overline\chi_{b,C}^Q-p_C^m)\Delta V_C^n
+=\langle\overline\chi_b^Q-p^m,\Delta b^n\rangle_C.
+}
+$$
+
+No cellwise $\Delta V_C/\Delta t_n$ array participates in this derivation or in the
+solve. Dividing the completed scalar identity by the one common $\Delta t_n$ gives the
+reported power form
 
 $$
 \boxed{
@@ -453,13 +530,14 @@ $$
 &+\|F^m\|_{K^{-1},F}^2
 +\|G_h\overline\mu^Q\|_{\beta,F}^2\\
 &=\langle f^m,F^m\rangle_F
-+\langle\overline\chi_b^Q-p^m,\delta_tb\rangle_C
++\frac{\Delta\mathcal W_b^{\rm red}}{\Delta t_n}
 +\langle\overline\mu^Q,S_1^m\rangle_C
 +\frac{\delta_{\rm chain}^Q}{\Delta t_n},
 \end{aligned}}
 $$
 
-up to separately measured equation-solve defects. Equivalently,
+up to separately measured equation-solve defects. Define the non-authoritative
+power diagnostic $W_b=\Delta\mathcal W_b^{\rm red}/\Delta t_n$. Equivalently,
 
 $$
 r_E^{\rm corrected}
@@ -519,8 +597,9 @@ mutually reassigned.
   and whether a cheaper factorization can retain the same identities. The independent
   manufactured fixture in Test 18 is required evidence for the formal order.
 
-Schedule R remains a falsifiable reference system. The bounded corrections do not yet
-authorize implementation planning; independent closure verification is pending.
+Schedule R remains a falsifiable reference system. HDA-003 is corrected in integrated
+volume units, but the edit does not yet authorize implementation planning; targeted
+closure verification is pending.
 
 ## 4. Schedule C — coupled nonlinear convex splitting
 
@@ -587,8 +666,9 @@ an **ADAPTED** comparison, not a restatement of their theorems.
 
 ### 4.2 Moving-gap adaptation and loss of proof
 
-A tempting adaptation replaces $B\phi$ with $q_1=b\phi$, imposes
-$\delta_tb+D_hF=0$, and evaluates the $b$-weighted chemical operator at $n+1$.
+A tempting adaptation replaces $B\phi$ with $q_1=b\phi$, imposes the integrated
+continuity row $\Delta V+\mathcal B_{\Delta t}F=0$, and evaluates the $b$-weighted
+chemical operator at $n+1$.
 That retains exact inventories if the shared flux is kept, but the standard convex-
 splitting inequality does not account for simultaneous changes of $q_1$ and $b$:
 
@@ -638,8 +718,8 @@ the Darcy velocity, so its kinetic-like difference supplies an energy term absen
 quasisteady Candidate H.
 
 These are important fixed-geometry results. Neither paper has prescribed local
-$b(x,y,t)$, $q_1=b\phi$, exact $D_hF=-\delta_tb$, the project's pressure work, or the
-project's no-independent-momentum closure.
+$b(x,y,t)$, $q_1=b\phi$, the project's integrated moving-gap continuity row, the
+project's pressure work, or the project's no-independent-momentum closure.
 
 ### 5.2 Phase-first adaptation
 
@@ -660,7 +740,7 @@ G_hp^{n+1}+\widehat\phi_f^{n+1}G_h\mu^{n+1}-f_f^{n+1}
 $$
 
 $$
-\delta_tb+D_hF^{n+1}=0.
+\Delta V+\mathcal B_{\Delta t}F^{n+1}=0.
 $$
 
 It needs one nonlinear two-scalar CH solve, then one variable-coefficient pressure solve.
@@ -690,16 +770,17 @@ $$
 F=\widetilde F-K^nG_hp
 $$
 
-so $\delta_tb+D_hF=0$. The pressure correction changes the total material flux. Unless
+so $\Delta V+\mathcal B_{\Delta t}F=0$. The pressure correction changes the total
+material flux. Unless
 $D_h(\widehat\phi^nK^nG_hp)=0$, the phase amount transported by $\widetilde F$ is not
 the amount transported by $F$. Adding that missing conservative correction after the
 pressure solve either introduces another phase substep with a new energy term or
 iterates back to the coupled equations.
 
 At fixed gap, Han's modified pressure energy can control the split for his perturbed
-constraint. Under locally moving $b$, the pressure correction also does the formal work
-$-\langle p,\delta_tb\rangle_C$ and has no published companion gap conjugate. The fixed-
-gap proof therefore does not transfer.
+constraint. Under locally moving $b$, the pressure correction also does the formal
+per-step work $-\sum_Cp_C\Delta V_C$ and has no published companion gap conjugate. The
+fixed-gap proof therefore does not transfer.
 
 ### 5.4 Solve structure and disposition
 
@@ -728,7 +809,7 @@ lagging capillary coupling. From the accepted state at $n$:
    G_hp^\star+\widehat\phi_f^nG_h\mu^n-f_f^m
    \right],
    \qquad
-   \delta_tb+D_hF^\star=0;
+   \Delta V+\mathcal B_{\Delta t}F^\star=0;
    $$
 3. solve the linear mixed phase system
    $$
@@ -843,7 +924,7 @@ pressure correction; schedule S shares $F$ but leaves a chemical-potential lag d
 | Pigment | only after the common fixed-support admission rule | same, but carrier flux ambiguity must first be resolved | only after fixed-support admission | one active-set linear system per enabled species; support changes reject |
 | Nonlinear solve | yes | CH step normally yes in convex-split version | no in displayed version | yes |
 | Global reductions/elliptic work | yes | yes | yes | yes, including AVF/work checks |
-| Moving-gap disposition | not selected | rejected | exploratory cost-reduction hypothesis | **reference correctness schedule pending independent closure verification** |
+| Moving-gap disposition | not selected | rejected | exploratory cost-reduction hypothesis | **reference correctness schedule pending targeted HDA-003 closure verification** |
 
 “Unconditional energy stability” in the first row is never transported across columns,
 geometries, energy definitions, auxiliary variables, or pressure constraints.
@@ -851,9 +932,11 @@ geometries, energy definitions, auxiliary variables, or pressure constraints.
 ## 9. Residuals, convergence, and failure semantics
 
 All equations are nondimensionalized with the run's declared $L,B,U,T_r=L/U$, flux
-$F_r=BU$, gap-rate $B/T_r$, and positive pressure/chemical scale $P_r$. Residual norms
-are taken only after nondimensionalization. For a block equation $\mathcal R(z)=0$,
-report
+$F_r=BU$, gap-rate $B/T_r$, cell-volume scale $V_r=BL^2$, and positive
+pressure/chemical scale $P_r$. The physical continuity rows remain in volume units;
+normalization may apply $M_C^{-1}$ and the declared $B$ scale, but it does not alter or
+replace those governing rows. Residual norms are taken only after that declared block
+normalization. For a block equation $\mathcal R(z)=0$, report
 
 $$
 \widehat r_{\mathcal R}
@@ -867,11 +950,12 @@ the run and does not contain machine epsilon or the requested tolerance.
 
 At minimum, retain separate normalized histories for:
 
-- moving-gap continuity;
+- integrated-volume moving-gap continuity and its materialized-row roundoff field;
 - Phase 1 balance;
 - chemical-potential/discrete-gradient relation;
 - Darcy constitutive balance;
-- pressure gauge, bordered multiplier, and the exact compatibility certificate;
+- pressure gauge, bordered multiplier, exact stored-volume certificate, and exact
+  shared-face assembly certificate;
 - each pigment equation;
 - AVF derivative refinement and signed chain defect;
 - raw and defect-corrected energy/work budgets;
@@ -895,12 +979,14 @@ a plateau well below the discretization changes observed under $\Delta t$ and gr
 refinement, then preregistering a stricter value for evaluation runs. A threshold chosen
 after seeing the desired morphology is invalid.
 
-Any nonfinite value, nonpositive required coefficient, invalid compatibility
-certificate, nonzero bordered-multiplier residual, iteration-limit exhaustion,
-stagnation, quadrature-limit exhaustion, failed work residual, or rejected
-bound/fixed-support state aborts the whole step. Pigment is not assembled if the carrier
-domain fails, is not committed if any block fails, and no partial new state is presented
-to rendering.
+Any nonfinite value, nonpositive required coefficient, invalid trace certificate,
+invalid integrated-assembly certificate, nonzero bordered-multiplier residual,
+iteration-limit exhaustion, stagnation, quadrature-limit exhaustion, failed work
+residual, or rejected bound/fixed-support state aborts the whole step. The exact
+certificates are structural predicates; the subsequently materialized floating cell-row
+sum and nonlinear residual are measured numerical quantities with independently
+calibrated gates. Pigment is not assembled if the carrier domain fails, is not committed
+if any block fails, and no partial new state is presented to rendering.
 
 ## 10. Determinism requirements
 
@@ -913,6 +999,15 @@ Shared traces and refinement studies require:
 - deterministic reduction trees for inventories, gauges, residuals, and energy;
 - the certified gap increment's dependent cell, stored nondependent sum, sign-reversed
   dependent value, and certificate reduction order;
+- one stored $\mathcal F_f$ and one stored
+  $\Delta\mathcal V_f=\Delta t_n\mathcal F_f$ per face, with the same object scattered
+  to adjacent rows under opposite declared signs, exact-zero perimeter values, and one
+  common step scalar $\Delta t_n$ applied at face formation;
+- a prohibition on reconstructing $\Delta V$ from separately rounded rates or feeding
+  any diagnostic $\Delta V/(|C|\Delta t)$ array into pressure/continuity assembly;
+- an equivalence check showing that any optimized pressure assembly produces the same
+  stored-increment references, shared-face pairs, boundary zeros, and uniformly
+  time-scaled pressure block as the reference ordering;
 - fixed Gauss--Legendre node/panel traversal and deterministic panel doubling;
 - explicit ordering and identity of every between-step potential jump;
 - fixed solver initial guesses, iteration order, iteration limits, and retry policy;
@@ -951,7 +1046,8 @@ claim follows.
 
 - **Retained reference:** schedule R because it uses one total flux, a certified
   compatible pressure, an exact fixed-gap discrete derivative, and an explicit
-  moving-gap quadrature defect. Independent closure verification is still pending.
+  moving-gap quadrature defect. HDA-003 is corrected in integrated volume units;
+  targeted closure verification is still pending.
 - **Retained for fixed-gap comparison:** schedule C, bounded to the fixed-gap energy
   guarantee its algebra supports.
 - **Rejected for the moving-gap reference:** schedule D because its predictor/corrector

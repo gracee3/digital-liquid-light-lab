@@ -1,17 +1,25 @@
 # Candidate H Discrete-Numerics Audit Correction Record
 
-Status: **bounded documentation corrections incorporated; independent closure
-verification pending; no implementation planning or implementation is authorized**
+Status: **HDA-003 corrected in integrated volume units; targeted closure verification
+pending; no implementation planning or implementation is authorized**
 
 Correction baseline: `0aedef35f4e302d0fe9999c4418bb5ed5d356415`
 
 Correction branch: `planning/h-discrete-spec-corrections`
 
+Integrated-continuity correction baseline:
+`1e28842b6553dd73f5fb3771af334353dd1b534b`
+
+Integrated-continuity correction branch:
+`planning/h-integrated-continuity-correction`
+
 Controlling evidence: independent
-[Review C](../reviews/review-c-h-discrete-numerics.md), which remains unmodified. This
-record closes the specification-writing actions for exactly HDA-002, HDA-003, HDA-005,
-HDA-006, HDA-007, and HDA-010. `CORRECTED-PENDING-VERIFICATION` means the requested
-text and equations are present; it is not an independent finding closure or numerical
+[Review C](../reviews/review-c-h-discrete-numerics.md) and targeted closure
+[Review D](../reviews/review-d-h-discrete-correction-closure.md), both of which remain
+unmodified. Review D closed five corrections and left only HDA-003 partially closed
+because cellwise time scaling could destroy the stored-volume certificate before
+pressure assembly. `CORRECTED-PENDING-TARGETED-VERIFICATION` means the integrated-volume
+text and regression are now present; it is not an independent closure or numerical
 result.
 
 The corrections preserve the continuum equations, apparatus, Candidate M, historical
@@ -101,43 +109,74 @@ work gauge invariant.
 - [Time sections 3.1--3.3](h-time-coupling-and-solves.md#31-prescribed-data-independent-unknowns-and-derived-fields)
 - [Invariants 1, 2, 8, and 14](h-discrete-invariants-and-gates.md#1-global-gap-volume-compatibility)
 - [Tests 4, 5, 17, and 18](h-reference-test-specification.md#7-test-4--volume-neutral-paired-presslift)
+- [HDA-003 arithmetic Test 19](h-reference-test-specification.md#22-test-19--hda-003-integrated-continuity-arithmetic-regression)
 - [Readiness sections 4, 5.1, and 7](h-discrete-readiness-review.md#4-audit-of-the-twelve-required-discrete-decisions)
 
 **Adopted resolution.** Each interval stores canonical cell-volume increments
 $\Delta V_C=|C|\Delta b_C$. A fixture-predeclared dependent cell is excluded from a
 deterministic reduction; its stored value is the exact sign reverse of the stored
-nondependent sum and is added last in the certificate. Continuity, pressure, work, and
-endpoint formation use this same increment:
+nondependent sum and is added last in the certificate. Continuity and pressure consume
+this stored increment directly in volume units:
 
 $$
-\sum_C\Delta V_C=S^\dagger-S^\dagger=0,
-\qquad
-\delta_tb_C=\Delta V_C/(|C|\Delta t).
+\sum_C\Delta V_C=S^\dagger-S^\dagger=0.
+$$
+
+For the single stored face volume rate $\mathcal F_f=A_fF_f$, form one
+$\Delta\mathcal V_f=\Delta t\mathcal F_f$ and share it with opposite signs. Schedule R
+uses
+
+$$
+R_C^{\rm cont}
+=\Delta V_C+\sum_{f\subset\partial C}s_{Cf}\Delta\mathcal V_f=0,
+$$
+
+and retains its existing bordered multiplier by uniform row scaling,
+
+$$
+(R_b^V)_C=R_C^{\rm cont}+\Delta t|C|\lambda_p.
+$$
+
+The pressure operator, non-pressure flux term, and multiplier column all use this same
+integrated formulation. The lower mean-zero gauge, unknown
+$(q_1^{n+1},\overline\mu^Q,p,\lambda_p)$, and $3N+1$ equation count are unchanged.
+Summing in the declared certificate order consumes the dependent-last stored-volume
+pair, each stored interior face value with both signs, and exact-zero boundaries, so
+
+$$
+\sum_CR_C^{\rm cont}=\sum_C\Delta V_C=0.
 $$
 
 The raw request and admitted trace have distinct IDs; the dependent correction,
 location, norms, reduction tree, and endpoint hash are recorded. Positivity,
 $b_{\min}$, slope, rate, amplitude, and shallow/slow admission are rechecked after the
-correction. If correction violates any gate, the interval is rejected. This is a
-**PROJECT-ORIGINAL MOVING-GAP CORRECTION** with a **FLOATING-POINT IMPLEMENTATION
-OBLIGATION**.
+correction. If correction violates any gate, the interval is rejected. The actual
+integrated pressure assembly must reference those stored increments and face objects;
+failure rejects before solve. A cellwise $\Delta V_C/\Delta t$ array is
+non-authoritative diagnostic output and can feed neither assembly nor compatibility.
+This is a **PROJECT-ORIGINAL MOVING-GAP CORRECTION** with a **FLOATING-POINT
+IMPLEMENTATION OBLIGATION**.
 
 **Rejected alternative.** Tolerance-only compatibility, pressure-RHS projection,
 unrecorded endpoint mean subtraction, moving the dependent cell after failure, or
-silently smoothing a physical nonzero-volume command is rejected. A closed-face
-divergence trace representation remains a valid future alternative but is not mixed
-with this reference certificate.
+silently smoothing a physical nonzero-volume command is rejected. Independently
+dividing every $\Delta V_C$ by $\Delta t$ and later multiplying it back is also
+rejected. A closed-face divergence trace representation remains a valid future
+alternative but is not mixed with this reference certificate.
 
 **Remaining empirical risk.** A local dependent correction can violate the smooth-gap
 regime; the specification therefore rejects it rather than claiming every performer
 command is admissible. The correction-size admission boundary remains empirical.
 
-**Implementation evidence expected.** Bitwise/reduction-level certificates; raw versus
-admitted trace records; positivity and smoothness rechecks; exact zero bordered
-multiplier for admitted traces; and atomic rejection of the global-expansion negative
-control.
+**Implementation evidence expected.** Bitwise/reduction-level stored-volume and
+shared-face assembly certificates; raw versus admitted trace records; positivity and
+smoothness rechecks; volume-unit residuals; zero bordered multiplier to the calibrated
+solver floor; atomic rejection of the global-expansion negative control; and the
+non-power-of-two-$\Delta t$ arithmetic regression in Test 19. That regression records
+the exact certificate, materialized-row roundoff, nonlinear tolerance, and multiplier
+separately.
 
-**Closure status:** `CORRECTED-PENDING-VERIFICATION`
+**Closure status:** `CORRECTED-PENDING-TARGETED-VERIFICATION`
 
 ## 4. HDA-005 — fixed-gap AVF exactness and moving-gap chain defect
 
@@ -332,7 +371,7 @@ columns reproduce Review C's affected-document matrix.
 | Finding | SO | TC | IG | RT | RR | Corrected equations or rules | Verification fixtures | Readiness claim |
 | --- | :---: | :---: | :---: | :---: | :---: | --- | --- | --- |
 | HDA-002 |  | X | X |  | X | $x\in\mathbb R^{3N+1}$; $(R_\mu,R_q,R_b^V,R_g)$; integrated bordered $(p,\lambda_p)$ | Existing Tests 5, 15, 16 supply later residual/failure/gauge evidence | Square residual specified; closure pending |
-| HDA-003 | X | X | X | X | X | stored $\Delta V$; $S^\dagger-S^\dagger=0$; positivity/smoothness re-admission | Tests 4, 5, 17, 18 | Exact certificate replaces tolerance-only readiness claim |
+| HDA-003 | X | X | X | X | X | stored $\Delta V$; shared $\Delta\mathcal V_f$; $R^{\rm cont}$ in $\mathrm{m^3}$; uniformly scaled border; no cell-rate assembly | Tests 4, 5, 17, 18, and dedicated arithmetic Test 19 | `CORRECTED-PENDING-TARGETED-VERIFICATION` |
 | HDA-005 | X | X | X | X | X | $\mathcal D_W$; fixed-$P$ quadrature continuation; $\delta_{\rm chain}^Q$; raw/corrected budgets | Tests 9, 10, 12, 18 | Fixed-gap exact; moving-gap defect explicit; closure pending |
 | HDA-006 | X | X | X | X | X | step-frozen $\Phi$; $\Delta\mathcal W_\Phi$ control boundary and ordering | Test 3 jump/null subcase; Test 10 separate work ledger | Dynamic-potential ambiguity removed for reference policy |
 | HDA-007 | X | X | X | X | X | $\mathcal A_i,\mathcal Z_i$; eliminated zero rows; fixed-support rejection; active donor/flux | Tests 8 and 15 | Pigment is defined only on admitted support or not evaluated |
@@ -340,12 +379,16 @@ columns reproduce Review C's affected-document matrix.
 
 ## 9. Readiness disposition
 
-All six requested specification edits are present and carry the status
-`CORRECTED-PENDING-VERIFICATION`. Review C's `RISK` and `CLARIFICATION` findings are
-not silently reclassified or claimed closed. In particular, nonlinear solvability,
-bound proofs, moving-gap quadrature behavior, support-changing pigment transport,
-calibrated thresholds, observed convergence, and useful resolution remain empirical or
-unresolved.
+Review D independently closed HDA-002, HDA-005, HDA-006, HDA-007, and HDA-010. This
+record does not alter those findings. HDA-003 now carries
+`CORRECTED-PENDING-TARGETED-VERIFICATION`: the per-cell divide path is removed from
+pressure/continuity assembly, the actual stored-volume/shared-face certificate is
+normative, and Test 19 supplies the requested awkward-time-step regression. This is a
+documentation correction, not executed evidence or independent closure.
 
-Exact status: **bounded corrections incorporated; independent closure verification
-pending**.
+Nonlinear solvability, bound proofs, moving-gap quadrature behavior, support-changing
+pigment transport, calibrated thresholds, observed convergence, and useful resolution
+remain empirical or unresolved exactly as before.
+
+Exact status: **HDA-003 corrected in integrated volume units; targeted closure
+verification pending.**

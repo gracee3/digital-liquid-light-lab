@@ -12,12 +12,20 @@ Correction baseline: `0aedef35f4e302d0fe9999c4418bb5ed5d356415`
 
 Correction branch: `planning/h-discrete-spec-corrections`
 
+Integrated-continuity correction baseline:
+`1e28842b6553dd73f5fb3771af334353dd1b534b`
+
+Integrated-continuity correction branch:
+`planning/h-integrated-continuity-correction`
+
 Controlling independent evidence:
-[Review C](../reviews/review-c-h-discrete-numerics.md). The six required corrections
-are traced in the
-[audit correction record](h-discrete-audit-correction-record.md). Their specification
-status is corrected-pending-verification; this edited readiness review does not perform
-the independent closure review.
+[Review C](../reviews/review-c-h-discrete-numerics.md) and targeted closure
+[Review D](../reviews/review-d-h-discrete-correction-closure.md). Review D closed five
+corrections and left HDA-003 partially closed because the pressure rows independently
+formed $\Delta V_C/\Delta t$. The final specification edit is traced in the
+[audit correction record](h-discrete-audit-correction-record.md). Its status is
+corrected-pending-targeted-verification; this edited readiness review does not perform
+that verification.
 
 This review asks one bounded question:
 
@@ -133,11 +141,11 @@ to bound analogies, not to replace specialist review of the new derivation.
 | 4. Adjoint/SBP relation | The exact identity $\langle u,D_hX\rangle_C=-\langle G_hu,X\rangle_F$ is derived face by face and is used, not merely cited, in the energy proof. | **PROJECT-ORIGINAL** specialization; sufficiently precise. |
 | 5. Face interpolation | Arithmetic $b$ and $\phi$, positive harmonic $K=b^3/(12\eta)$ and $\beta=bM$, and declared carrier-flux/upwind pigment rules are fixed. Alternatives are separate sensitivity methods, not silent substitutions. | **PROJECT-ORIGINAL**; sufficiently precise for a reference method. |
 | 6. Closed wall, ghosts, corners | Normal $F,j,F_i,H_{ik}$ are exactly zero. Neutral scalar ghosts copy the adjacent cell only where a stencil needs them; pressure ghosts enforce the combined Darcy Neumann condition. Corners apply two independent normal conditions and have no diagonal flux. | **PROJECT-ORIGINAL**; sufficiently precise. |
-| 7. Pressure nullspace and compatibility | A canonical stored $\Delta V$ record has a deterministic exact zero-sum certificate; the $3N+1$ residual uses all continuity rows plus a bordered mean-zero gauge multiplier. Certified compatibility proves $\lambda_p=0$. | **EXACT PROJECT ALGEBRA** plus a floating-point construction obligation; corrected pending independent verification. |
+| 7. Pressure nullspace and compatibility | A canonical stored $\Delta V$ record has a deterministic exact zero-sum certificate. Pressure and continuity use it directly in volume units; one time-integrated face value is shared with opposite signs. The $3N+1$ residual retains all continuity rows and the bordered mean-zero multiplier. | **EXACT PROJECT ALGEBRA** plus an explicit shared-object floating-point assembly obligation; HDA-003 corrected pending targeted verification. |
 | 8. Exchange and pigment sources | $S_0=-S_1$ cellwise; accepted source amounts enter phase and reduced-work ledgers. Pigment sources use their own conservative cell ledger and cannot be inferred from a phase source without a declared transfer law. | **PROJECT-ORIGINAL**; sufficiently precise. |
 | 9. Recovery under changing $b$ | Evolve $q_1$, then define $q_0=b-q_1$ and $\phi=q_1/b$ from the same accepted endpoint arrays. No separate phase-fraction remap occurs. | **PROJECT-ORIGINAL**; sufficiently precise. |
 | 10. Bound violations | Phase bounds remain diagnostics for phase-only runs. Pigment-enabled runs impose a pre-assembly fixed-support domain: active carriers exceed a calibrated floor; persistent-zero cells eliminate zero amount rows and have zero incident carrier flux/source; transitions and invalid carriers reject atomically. Silent clipping remains prohibited. | **PROJECT-ORIGINAL** bounded correction; support-changing pigment transport remains **UNRESOLVED**. |
-| 11. Residuals and failure | Schedule R is the explicit square residual $(R_\mu,R_q,R_b^V,R_g)$ for $(q_1^{n+1},\overline\mu^Q,p,\lambda_p)$, with integrated continuity units, term-scaled norms, derived face residuals, coefficient domain, finite limits, quadrature failure, and atomic rollback. | **PROJECT-ORIGINAL**; mathematically specified, with numerical thresholds and solver choice intentionally **UNRESOLVED**. |
+| 11. Residuals and failure | Schedule R is the explicit square residual $(R_\mu,R_q,R_b^V,R_g)$ for $(q_1^{n+1},\overline\mu^Q,p,\lambda_p)$, with $R_b^V$ in volume units, term-scaled norms, derived face residuals, coefficient domain, finite limits, quadrature failure, and atomic rollback. | **PROJECT-ORIGINAL**; mathematically specified, with numerical thresholds and solver choice intentionally **UNRESOLVED**. |
 | 12. Determinism | Traversal, cell averaging, trace integration, ties, reductions, initial guesses, iteration/retry policy, seeds, and conservative grid restriction are controlled. Bitwise and diagnostic reproducibility are distinguished. | **PROJECT-ORIGINAL**; sufficiently precise. |
 
 The accepted starting layout is simpler than a fully staggered pressure/velocity grid
@@ -152,10 +160,11 @@ layout choice, not a production GPU decision.
 
 ### 5.1 Shared flux and compatibility
 
-Schedule R uses one face array $F^m$ in both balances:
+Schedule R uses one face array $F^m$ in both balances. The authoritative continuity
+equation is integrated in time and cell volume:
 
 $$
-\delta_tb+D_hF^m=0,
+\Delta V_C+\sum_{f\subset\partial C}s_{Cf}\Delta t_nA_fF_f^m=0,
 $$
 
 $$
@@ -168,8 +177,9 @@ $$
 \sum_C\Delta V_C=0.
 $$
 
-Summing the first equation eliminates every interior face once with each orientation and
-every perimeter face is zero. Therefore
+Each time-integrated interior-face value is formed once and referenced with both signs;
+every perimeter value is exact zero. Summing the first equation in that certificate
+ordering therefore gives
 
 $$
 \mathcal I_h(b^{n+1})=\mathcal I_h(b^n)
@@ -183,10 +193,11 @@ $$
 
 and solves $N$ chemical, $N$ phase, $N$ bordered-continuity, and one gauge equation.
 Multiplying the bordered pressure block by the area weights proves
-$\lambda_p|\Omega|=0$ for the certified trace. No row is dropped and no mean is
-subtracted inside the pressure solve. This is **EXACT PROJECT ALGEBRA** conditional on
-the stored certificate; finite-arithmetic construction and residual closure remain
-evidence to verify.
+$\Delta t_n\lambda_p|\Omega|=0$ for the certified trace and integrated assembly. No
+row is dropped, no mean is subtracted, and no cellwise $\Delta V_C/\Delta t_n$ is formed
+inside the pressure solve. This is **EXACT PROJECT ALGEBRA** conditional on the stored
+and shared-object certificates; materialized-row roundoff and residual closure remain
+numerical evidence to verify.
 
 ### 5.2 Phase closure and inventories
 
@@ -261,18 +272,20 @@ E_h^{n+1}-E_h^n
 -\Delta t_n\|G_h\overline\mu^Q\|_{\beta,F}^2\\
 &+\Delta t_n\langle f^m,F^m\rangle_F
 +\Delta t_n\langle\overline\mu^Q,S_1^m\rangle_C\\
-&+\Delta t_n\langle\overline\chi_b^Q-p^m,\delta_tb\rangle_C
+&+\sum_C(\overline\chi_{b,C}^Q-p_C^m)\Delta V_C^n
 +\delta_{\rm chain}^Q.
 \end{aligned}
 $$
 
-The $\langle\overline\chi_b^Q-p,\delta_tb\rangle_C$ term is formal reduced-model
-moving-gap work. It is not top/bottom traction or an actuator law, and energy need not
-decrease during actuation. The defect-inclusive identity is exact by definition for
-solved quadrature equations; it is not an exact AVF chain claim when
+The direct-volume sum is the formal reduced-model moving-gap work for the step. It is
+assembled from the same certified $\Delta V$ as continuity and is not top/bottom
+traction or an actuator law; energy need not decrease during actuation. A power-form
+report divides this completed scalar by the one common $\Delta t_n$ and never sums
+cellwise gap rates. The defect-inclusive identity is exact by definition for solved
+quadrature equations; it is not an exact AVF chain claim when
 $\delta_{\rm chain}^Q\ne0$. Raw and defect-corrected budgets remain separate. This
-construction is **PROJECT-ORIGINAL** and remains subject to independent closure
-verification.
+construction is **PROJECT-ORIGINAL** and remains subject to targeted independent
+closure verification.
 
 Potential is fixed throughout every Schedule R step. A potential change occurs only at
 a between-step control boundary with state frozen and records
@@ -290,11 +303,13 @@ relative-transport null after this common control-energy offset is accounted for
 The bordered construction retains all continuity rows and imposes
 $\mathbf1^TM_Cp=0$. Exact compatibility proves $\lambda_p=0$. Adding a constant to a
 diagnostic copy of $p$ leaves $G_hp$, $F$, phase transport, and pigment transport
-unchanged. The work change is
-$-c\Delta t_n\mathcal I_h(\delta_tb)=0$ for the certified history. Closed boundary
+unchanged. The authoritative per-step pressure-work change is
+$-c\sum_C\Delta V_C=0$ for the certified history; a reported power divides this
+completed scalar by $\Delta t_n$. Closed boundary
 fluxes also eliminate all perimeter terms in summation by parts. Gauge invariance
-therefore depends on the exact certificate, not a compatibility tolerance. This is an
-**EXACT PROJECT ALGEBRA** derivation whose floating realization remains to verify.
+therefore depends on the exact stored-volume/shared-face certificates, not a
+compatibility tolerance or a sum of rounded cell rates. This is an **EXACT PROJECT
+ALGEBRA** derivation whose floating realization remains to verify.
 
 ## 6. Time-schedule comparison and disposition
 
@@ -303,7 +318,7 @@ therefore depends on the exact certificate, not a compatibility tolerance. This 
 | C: coupled nonlinear convex split | Published analogues establish method-specific fixed-domain mass/energy results; the packet's displayed coupled form retains the cancellation | Adding $b^n,b^{n+1}$ does not supply a convexity inequality in both $(b,q_1)$ | Yes in the displayed coupled form | One nonlinear $q_1,\mu,p$ block; pigment after acceptance | Retain as the fixed-gap comparator; do not claim the moving-gap work law. |
 | D: pressure-decoupled energy-law-preserving family | Han and Han--Wang establish modified laws for their fixed-domain perturbed/intermediate systems | Phase-first and pressure-corrected fluxes differ; their proofs do not cover prescribed local $b$ | No after the displayed split unless the method is recoupled | Nonlinear phase block plus pressure block; method-specific auxiliaries | Reject as the moving-gap reference. Recoupling removes the claimed decoupling benefit and requires a new derivation. |
 | S: stabilized semi-implicit | The cited stabilized CH precedent is narrower; the packet exposes a capillary lag residual for full H | Can enforce exact gap continuity but does not eliminate the lag/work defect | Yes | Pressure block then linear mixed phase block; pigment after acceptance | Retain only as a future cost hypothesis measured against R; no energy guarantee. |
-| R: monolithic AVF discrete gradient | Exact project fixed-gap decay for a converged step using the analytic quartic derivative | Uses quadrature joint derivatives, an explicit signed chain defect, and the same midpoint $F$ in both balances | Yes, identically | One square nonlinear $(q_1,\overline\mu^Q,p,\lambda_p)$ block; fixed-support pigment after atomic phase acceptance | Retain as the reference correctness schedule; independent closure verification remains pending. |
+| R: monolithic AVF discrete gradient | Exact project fixed-gap decay for a converged step using the analytic quartic derivative | Uses quadrature joint derivatives, an explicit signed chain defect, and the same midpoint $F$ in both balances | Yes, identically | One square nonlinear $(q_1,\overline\mu^Q,p,\lambda_p)$ block; fixed-support pigment after atomic phase acceptance | Retain as the reference correctness schedule; targeted HDA-003 closure verification remains pending. |
 
 The algebra shows why a projection or fractional-step label is insufficient. If phase
 transport uses $F_A$ and continuity/pressure uses $F_D$, the uncancelled power is
@@ -325,8 +340,8 @@ task does not independently verify closure or authorize planning a realization.
 
 | Mandatory demonstration | Where audited | Finding |
 | --- | --- | --- |
-| Global gap-volume compatibility | [Invariant 1](h-discrete-invariants-and-gates.md#1-global-gap-volume-compatibility) | Certified stored increments sum exactly under the pressure reduction; balancing is provenance-visible and re-admitted. |
-| Exact moving-gap continuity | [Invariant 2](h-discrete-invariants-and-gates.md#2-exact-local-moving-gap-continuity) | One accepted $F$, a zero bordered multiplier, and a normalized cellwise residual are required. |
+| Global gap-volume compatibility | [Invariant 1](h-discrete-invariants-and-gates.md#1-global-gap-volume-compatibility) | Certified stored increments and the actual shared-face integrated assembly carry separate exact certificates; balancing is provenance-visible and re-admitted. |
+| Exact moving-gap continuity | [Invariant 2](h-discrete-invariants-and-gates.md#2-exact-local-moving-gap-continuity) | One accepted $F$, one time-integrated value per face, a zero bordered multiplier, and a normalized volume-unit cell residual are required. |
 | $q_0+q_1=b$ | [Invariant 3](h-discrete-invariants-and-gates.md#3-summed-phase-closure-by-construction) | By construction at accepted endpoints; roundoff defect reported. |
 | Per-phase inventory | [Invariant 4](h-discrete-invariants-and-gates.md#4-per-phase-inventory-and-conservative-exchange) | Exact face cancellation; no-source and source-corrected ledgers supplied. |
 | Conservative exchange | [Invariant 4](h-discrete-invariants-and-gates.md#4-per-phase-inventory-and-conservative-exchange) | Cellwise $S_0=-S_1$ plus source work ledger. |
@@ -338,11 +353,14 @@ task does not independently verify closure or authorize planning a realization.
 | Fixed-gap narrower reduction | [Invariant 11](h-discrete-invariants-and-gates.md#11-fixed-gap-reduction) | Removes gap work and compatibility forcing and returns the narrower CHHS structure. |
 | Independent consistency/order | [Invariant 17](h-discrete-invariants-and-gates.md#17-independent-manufactured-solution-gate) | Analytic nonconstant moving-gap fields and independently derived source/force data test phase, pressure, flux, chemical, and continuity error. |
 
-The 18 required tests are instantiated in the [reference test
+The 19 required tests are instantiated in the [reference test
 specification](h-reference-test-specification.md). Test 18 supplies a continuum
 manufactured oracle independent of the candidate stencils; it complements rather than
 replaces exact discrete-identity tests. Test grids and time steps are reproducible
 fixture coordinates, not measured accuracy, performance, or minimum-resolution claims.
+Test 19 independently reproduces the non-power-of-two-$\Delta t$ rate-rounding defect
+and verifies that the stored-volume/shared-face integrated assembly does not alter the
+physical trace to repair it.
 
 Thresholds deliberately remain procedure-defined rather than numeric. Arithmetic,
 nonlinear algorithm, and a possible double-precision CPU oracle have not been selected.
@@ -417,11 +435,12 @@ manufactured fixture. The
 [correction record](h-discrete-audit-correction-record.md) maps each change back to
 Review C.
 
-This document does not independently verify that the edits close Review C's findings.
-No disposable implementation plan, CPU/GPU realization, arithmetic choice, visual
-evaluation, performance forecast, H/M comparison, or production-solver ADR is
-authorized until a separate closure review accepts the corrected packet.
+Review D independently closed five corrections. This document does not verify that the
+integrated-volume edit closes its remaining HDA-003 finding. No disposable
+implementation plan, CPU/GPU realization, arithmetic choice, visual evaluation,
+performance forecast, H/M comparison, or production-solver ADR is authorized until a
+targeted independent review accepts this correction.
 
 ## Conclusion
 
-**Bounded corrections incorporated; independent closure verification pending.**
+**HDA-003 corrected in integrated volume units; targeted closure verification pending.**

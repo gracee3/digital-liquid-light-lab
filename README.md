@@ -61,10 +61,13 @@ research backend. The discrete packet now fixes its
 [invariants and gates](docs/research/numerics/h-discrete-invariants-and-gates.md), and
 [reference tests](docs/research/numerics/h-reference-test-specification.md). Its
 [independent numerical audit](docs/research/reviews/review-c-h-discrete-numerics.md)
-required six bounded corrections. The corrected
+required six bounded corrections. The targeted
+[closure review](docs/research/reviews/review-d-h-discrete-correction-closure.md) closed
+five and identified one remaining integrated-assembly correction. The corrected
 [readiness review](docs/research/numerics/h-discrete-readiness-review.md) and
 [correction record](docs/research/numerics/h-discrete-audit-correction-record.md) now
-state: **Bounded corrections incorporated; independent closure verification pending.**
+state: **HDA-003 corrected in integrated volume units; targeted closure verification
+pending.**
 No disposable implementation plan is authorized by this correction branch. The H/M
 comparison protocol remains deferred while M is not continuum-ready; production
 implementation remains frozen pending later numerical, optical/performer, and

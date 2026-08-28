@@ -48,9 +48,11 @@ reference finite-volume state, operators, schedule, conservation/work demonstrat
 failure semantics, and reproducible tests. The
 [independent numerical audit](research/reviews/review-c-h-discrete-numerics.md) required
 six bounded corrections, traced by the
-[correction record](research/numerics/h-discrete-audit-correction-record.md). The edited
+[correction record](research/numerics/h-discrete-audit-correction-record.md). The
+[targeted closure review](research/reviews/review-d-h-discrete-correction-closure.md)
+closed five findings and identified the remaining integrated-assembly correction. The edited
 [readiness review](research/numerics/h-discrete-readiness-review.md) now records:
-**Bounded corrections incorporated; independent closure verification pending.** The
+**HDA-003 corrected in integrated volume units; targeted closure verification pending.** The
 monolithic AVF/discrete-gradient schedule remains only the corrected moving-gap
 reference; no implementation precision, GPU storage, solver library, performance, or
 production method is selected. Stage 2 closure and a bounded Stage 3 plan remain

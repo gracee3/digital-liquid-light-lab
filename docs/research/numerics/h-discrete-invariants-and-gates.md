@@ -41,25 +41,30 @@ $$
 for every permitted history, not only for a completed actuation cycle. Here the endpoint
 difference is the canonical stored increment $\Delta V_C^n/|C|$. The deterministic
 dependent-cell construction stores the nondependent sum $S^\dagger$ and its exact sign
-reverse, so the pressure right side consumes the same zero-sum arithmetic certificate.
+reverse, so the integrated pressure right side consumes the same zero-sum arithmetic
+certificate without first forming cell rates.
 An arbitrary sampled continuum function whose analytic integral is zero is not
 automatically permitted, and a numerical tolerance cannot certify a nonzero sum.
 
-If exact moving-gap continuity holds cellwise,
+The authoritative discrete continuity statement is the integrated-volume equation
 
 $$
-\delta_tb+D_hF=0,
+\Delta V_C+(\mathcal B_{\Delta t}F)_C=0.
 $$
 
-then summing it gives
+Summing it in the declared contribution ordering gives
 
 $$
-\langle1,\delta_tb\rangle_C+\langle1,D_hF\rangle_C=0.
+\sum_C\Delta V_C
++\sum_{f\in\mathcal F_{\rm int}}
+(\Delta\mathcal V_f-\Delta\mathcal V_f)=0.
 $$
 
-Each interior face occurs twice with opposite signs and each perimeter flux is zero, so
-$\langle1,D_hF\rangle_C=0$. The pressure compatibility condition is therefore necessary,
-and the finite-volume continuity equation cannot create or destroy the missing volume.
+Each interior face is one stored time-integrated volume referenced twice with opposite
+signs and each perimeter value is exact zero. The pressure compatibility condition is
+therefore necessary, and the finite-volume continuity equation cannot create or destroy
+missing volume. Dividing the completed exact-algebra equation by $|C|\Delta t$ recovers
+$\delta_tb+D_hF=0$ for interpretation; that derived cell-rate form is not assembled.
 
 An incompatible history is rejected. The recorded trace compiler may alter a requested
 endpoint only through the provenance-visible dependent-volume correction, followed by
@@ -68,31 +73,36 @@ subtracting a mean inside the pressure solve is prohibited.
 
 ## 2. Exact local moving-gap continuity
 
-Let $B_h=M_CD_h$. The bordered pressure/flux block uses the integrated residual
+Let $\mathcal B_{\Delta t}$ be the shared-face integrated-volume incidence from the
+state specification. The bordered pressure/flux block uses
 
 $$
 \boxed{
-(r_b^V)_C=\frac{\Delta V_C}{\Delta t}+(B_hF)_C+|C|\lambda_p=0.
+(r_b^V)_C
+=\Delta V_C+(\mathcal B_{\Delta t}F)_C
++\Delta t|C|\lambda_p=0.
 }
 $$
 
 Exact compatibility and the gauge block imply $\lambda_p=0$, so every accepted step
-therefore satisfies the physical continuity equation
-$\delta_tb+D_hF=0$ cellwise after division by $|C|$. A nonzero computed $\lambda_p$
+therefore satisfies the physical integrated continuity equation cellwise. The familiar
+rate form follows only as a derived exact-algebra statement after division by
+$|C|\Delta t$. A nonzero computed $\lambda_p$
 is not tolerated as a uniform leakage term; it fails the bordered-multiplier residual.
 
 The volume change over cell $C$ is
 
 $$
 |C|(b_C^{n+1}-b_C^n)
-=-\Delta t\sum_{f\subset\partial C}s_{Cf}A_fF_f,
+=-\sum_{f\subset\partial C}s_{Cf}\Delta\mathcal V_f,
 $$
 
 which is the finite-volume control-volume statement without a pointwise approximation
-to $\nabla\cdot F$. It uses the same accepted $F_f$ subsequently stored in both phase
-fluxes. In computation, $r_b^V$ and $M_C^{-1}r_b^V$ are retained as fields as well as
-reduced norms; reporting only their global sum is insufficient because local positive
-and negative defects can cancel.
+to $\nabla\cdot F$. Each $\Delta\mathcal V_f=\Delta t A_fF_f$ is formed once and uses
+the same accepted $F_f$ subsequently stored in both phase fluxes. In computation,
+$r_b^V$ and $M_C^{-1}r_b^V$ are retained as fields as well as reduced norms; reporting
+only their global sum is insufficient because local positive and negative defects can
+cancel.
 
 ## 3. Summed phase closure by construction
 
@@ -286,37 +296,45 @@ Corner handling adds no face and therefore no hidden corner contribution.
 
 ## 8. Pressure solvability and gauge invariance
 
-The pressure/gauge equation is assembled in integrated cell-volume-rate units:
+The pressure/gauge equation is assembled in integrated cell-volume units:
 
 $$
-\begin{bmatrix}\widetilde A_{K,h}&M_C\mathbf1\\\mathbf1^TM_C&0\end{bmatrix}
+\begin{bmatrix}
+\widetilde A_{K,h}^{\Delta V}&\Delta tM_C\mathbf1\\
+\mathbf1^TM_C&0
+\end{bmatrix}
 \begin{bmatrix}p\\\lambda_p\end{bmatrix}
 =\begin{bmatrix}
--\Delta V/\Delta t+B_h\left[K_f(\widehat\phi G_h\mu-f)\right]\\0
+-\Delta V+\mathcal B_{\Delta t}
+\left[K_f(\widehat\phi G_h\mu-f)\right]\\0
 \end{bmatrix},
-\qquad \widetilde A_{K,h}=-B_h(K_fG_h).
+\qquad
+\widetilde A_{K,h}^{\Delta V}=-\mathcal B_{\Delta t}(K_fG_h).
 $$
 
 Its integrated right side has sum
 
 $$
--\sum_C\Delta V_C/\Delta t
-+\mathbf1^TB_h[K_f(\widehat\phi G_h\mu-f)]=0
+-\sum_C\Delta V_C
++\sum_{f\in\mathcal F_{\rm int}}
+(\Delta\mathcal V_f-\Delta\mathcal V_f)=0
 $$
 
-for an admitted trace. As fixed in the pressure specification, the split divergence is
-assembled on the active interior faces and therefore cancels pairwise; the physical
-combined boundary flux is prescribed zero. $\widetilde A_{K,h}=M_CA_{K,h}$ represents
-the same cell-inner-product-symmetric positive-semidefinite operator, and its nullspace
-on the connected grid is exactly the constants. The
+for an admitted trace under the stored-volume and shared-face assembly certificates.
+As fixed in the pressure specification, each split interior-face contribution is
+time-scaled once and shared with opposite signs; the physical boundary value is exact
+zero. In exact algebra
+$\widetilde A_{K,h}^{\Delta V}=\Delta tM_CA_{K,h}$ represents the uniformly row-scaled
+version of the same cell-inner-product-symmetric positive-semidefinite pressure
+operator, and its nullspace on the connected grid is exactly the constants. The
 bordered matrix is nonsingular on this one-nullspace problem and the lower row supplies
 the area-weighted mean-zero pressure.
 
 Multiplying the upper block by $\mathbf1^T$ gives
 
 $$
-\lambda_p|\Omega|
-=-\sum_C\Delta V_C/\Delta t=0.
+\Delta t\lambda_p|\Omega|
+=-\sum_C\Delta V_C=0.
 $$
 
 Thus $\lambda_p=0$ for the certified input and the upper block reduces to the physical
@@ -330,16 +348,17 @@ G_h(p+c)=G_hp,
 $$
 
 so $F$, both phase fluxes, and every transported amount are gauge independent. The
-formal pressure work is also invariant:
+authoritative per-step formal pressure-work contribution is also invariant:
 
 $$
--\langle p+c,\delta_tb\rangle_C
-=-\langle p,\delta_tb\rangle_C
--c\langle1,\delta_tb\rangle_C
-=-\langle p,\delta_tb\rangle_C.
+-\sum_C(p_C+c)\Delta V_C
+=-\sum_Cp_C\Delta V_C-c\sum_C\Delta V_C
+=-\sum_Cp_C\Delta V_C.
 $$
 
-The gauge test must compare fluxes and work, not raw pressure arrays.
+The power-form diagnostic divides this completed scalar by the common $\Delta t$; it
+does not sum cellwise rates. The gauge test must compare fluxes and work, not raw
+pressure arrays.
 
 ## 9. Fixed-gap energy decay
 
@@ -432,7 +451,33 @@ $$
 $$
 
 Positive means the direct endpoint energy increase exceeds the quadrature-predicted
-increment. Keeping every term in the phase/Darcy derivation then gives
+increment. Keeping every term in the phase/Darcy derivation and testing the
+integrated-volume continuity equation with pressure gives the authoritative step budget
+
+$$
+\boxed{
+\begin{aligned}
+E_h^{n+1}-E_h^n
+&+\Delta tD_H+\Delta tD_\phi\\
+&=\Delta t\langle f,F\rangle_F
++\Delta\mathcal W_b^{\rm red}
++\Delta t\langle\mu,S_1\rangle_C
++\delta_{\rm chain}^Q,
+\end{aligned}}
+$$
+
+where
+
+$$
+\boxed{
+\Delta\mathcal W_b^{\rm red}
+=\sum_C(\chi_{b,C}-p_C)\Delta V_C
+=\langle\chi_b-p,\Delta b\rangle_C.
+}
+$$
+
+No cellwise rate array enters this identity. Dividing the completed scalar equation by
+the one common $\Delta t$ gives the power-form diagnostic
 
 $$
 \boxed{
@@ -441,7 +486,7 @@ $$
 &+\|F\|_{K^{-1},F}^2
 +\|G_h\mu\|_{\beta,F}^2\\
 &=\langle f,F\rangle_F
-+\langle\chi_b-p,\delta_tb\rangle_C
++\frac{\Delta\mathcal W_b^{\rm red}}{\Delta t}
 +\langle\mu,S_1\rangle_C
 +\frac{\delta_{\rm chain}^Q}{\Delta t}.
 \end{aligned}}
@@ -452,7 +497,7 @@ Define
 $$
 W_f=\langle f,F\rangle_F,
 \qquad
-W_b=\langle\chi_b-p,\delta_tb\rangle_C,
+W_b=\Delta\mathcal W_b^{\rm red}/\Delta t,
 \qquad
 W_S=\langle\mu,S_1\rangle_C.
 $$
@@ -561,14 +606,16 @@ The mandatory diagnostics are:
 
 | Diagnostic | Definition |
 | --- | --- |
-| Local moving-gap residual | $\varepsilon_b=\|\delta_tb+D_hF\|_C/[\|\delta_tb\|_C+\|D_hF\|_C+(B/T_r)|\Omega|^{1/2}]$ |
+| Local moving-gap residual | $\varepsilon_b^V=\|M_C^{-1}[\Delta V+\mathcal B_{\Delta t}F]\|_C/[\|\Delta b\|_C+\|M_C^{-1}\mathcal B_{\Delta t}F\|_C+B|\Omega|^{1/2}]$; this is the authoritative volume-unit residual |
 | Gap inventory | $\varepsilon_V^n=|\langle1,b^n-b^0\rangle_C|/Q_r$ |
 | Exact trace certificate | Boolean equality $\sum_C\Delta V_C=S^\dagger-S^\dagger=0$ under the stored reduction; also report the raw-to-admitted dependent correction and endpoint-reconstruction roundoff separately |
+| Integrated assembly certificate | Boolean identity that the pressure right side references those exact stored $\Delta V_C$, each stored interior $\Delta\mathcal V_f$ once with each sign, and exact-zero boundary values; any structural failure rejects before solve |
+| Materialized-row roundoff | $\varepsilon_{\rm rhs}^{\rm mat}=|\operatorname{reduce}_C(\widetilde r_C^{\Delta V})|/[\sum_C|\widetilde r_C^{\Delta V}|+B|\Omega|]$, plus its signed numerator in $\mathrm{m^3}$; measured from the actual materialized pressure right side and never substituted for either exact certificate |
 | Cell closure | $\varepsilon_\Sigma^\infty=\|q_0+q_1-b\|_{\infty,C}/B$ and $\varepsilon_\Sigma^1=\|q_0+q_1-b\|_{1,C}/Q_r$ |
 | Phase budget | $\varepsilon_{Q_i}^n=|\mathcal I_h(q_i^n)-\mathcal I_h(q_i^0)-\sum_{r<n}\Delta t_r\mathcal I_h(S_i^r)|/Q_r$ |
 | Mixture-mass budget | residual of $\Delta\mathcal I_h(b\rho)-\Delta\rho\sum\Delta t\mathcal I_h(S_1)$ divided by a declared positive mass scale |
 | Pigment budget | $\varepsilon_{A_{ik}}^n=|\mathcal I_h(a_{ik}^n)-\mathcal I_h(a_{ik}^0)-\sum\Delta t\mathcal I_h(R_{ik})|/A_{ik,r}$ |
-| Pressure compatibility diagnostic | $|\langle1,\delta_tb\rangle_C|/[\|\delta_tb\|_{1,C}+(B/T_r)|\Omega|]$; informative only, never a substitute for the exact certificate |
+| Pressure compatibility diagnostic | $|\sum_C\Delta V_C|/[\sum_C|\Delta V_C|+B|\Omega|]$ in volume units; informative only, never a substitute for the exact trace and assembly certificates |
 | Pressure gauge | $|\langle1,p\rangle_C|/(P_r|\Omega|)$ |
 | Bordered multiplier | $|\lambda_p|/(B/T_r)$ |
 | Pressure equation | norm of the integrated bordered upper-row residual divided by the sum of its nondimensional assembled-term norms plus one reference norm |
@@ -627,6 +674,9 @@ Before each run and before each interval pressure solve, verify:
 - all $b_C^n$ and line states between endpoints are positive;
 - the stored certificate gives $\sum_C\Delta V_C=0$ exactly under its declared
   reduction; a nonzero sum is rejection regardless of diagnostic tolerance;
+- the integrated pressure assembly consumes those stored increments, one common
+  $\Delta t$ scaling per face, paired interior signs, and exact-zero boundary values;
+  failure of this structural certificate rejects before nonlinear iteration;
 - the raw requested trace, dependent cell, signed balancing correction, admitted trace,
   reduction certificate, and discrete cell averages are recorded;
 - positivity, amplitude, slope, rate, and smoothness are rechecked after balancing; a
@@ -651,7 +701,8 @@ The accepted state is all-or-nothing. The step acceptance sequence is:
 
 1. any potential control jump occurs at fixed accepted state and its exact
    $\Delta\mathcal W_\Phi$ entry passes;
-2. the gap trace passes exact certificate, positivity, and smooth/slow admission;
+2. the gap trace and integrated-volume assembly pass their exact certificates,
+   positivity, and smooth/slow admission;
 3. all square nonlinear residuals and quadrature refinement pass before their limits;
 4. pressure gauge, bordered multiplier, local continuity, phase balance, derived face
    definitions, and discrete-gradient relation pass;
@@ -673,9 +724,9 @@ effect on $q_0+q_1=b$, pigment support, and the energy/work residual before and 
 
 | Gate family | Pass evidence | Failure interpretation |
 | --- | --- | --- |
-| Trace/gap | exact stored certificate plus admitted smooth history; $\lambda_p$ and local $M_C^{-1}r_b^V$ pass | input regime, trace construction, pressure, or shared-flux failure, kept distinct |
+| Trace/gap | exact stored and integrated-assembly certificates plus admitted smooth history; $\lambda_p$ and local $M_C^{-1}r_b^V$ pass | input regime, trace construction, pressure, or shared-flux failure, kept distinct |
 | Phase closure/inventory | both closure norms and both source-corrected inventories pass | discretization/solve/correction failure; appearance cannot offset it |
-| Pressure | exact certificate, bordered residual/multiplier, mean gauge, and shifted-gauge flux/work comparison pass | incompatible input or pressure/nullspace failure |
+| Pressure | exact trace/assembly certificates, integrated bordered residual/multiplier, mean gauge, and shifted-gauge flux/work comparison pass | incompatible input, assembly, or pressure/nullspace failure |
 | Bounds/support | extrema, violation amounts, and fixed-support pre-assembly admission satisfy the preregistered rule | numerical bound/support failure; no clipping or undefined quotient |
 | Pigment | fixed active set, source-corrected inventory, and complete carrier-flux defect pass; or explicitly not evaluated when deferred | pigment domain, discretization, or carrier inconsistency |
 | Fixed-gap energy | every accepted unforced/source-free step is nonincreasing within the decomposed residual gate | method/solve/chain failure; an occasional later decrease does not repair a growing step |
