@@ -16,9 +16,10 @@ host from acquiring contradictory ownership.
 
 The repository currently has one native desktop application. `liquid-light-gpu` owns
 the adapter, device, queue, surface, and surface configuration; the renderer currently
-creates and submits its own command encoder; `SimulationBackend` separates simulation
-from renderer-facing representations. The only backend is the analytic preview, which
-is a pipeline proof rather than a fluid solver or benchmark.
+performs its queue uniform upload and creates, finishes, and submits its own command
+encoder; `SimulationBackend` separates simulation from renderer-facing
+representations. The only backend is the analytic preview, which is a pipeline proof
+rather than a fluid solver or benchmark.
 
 Decision:
 
@@ -59,23 +60,33 @@ Decision:
    keeps evolving accepted/trial fields GPU-resident except for explicitly requested,
    bounded diagnostic or export readbacks. Optional native shader `f64` is not required.
 
-5. **Device and command ownership.** The desktop host owns adapter, device, queue,
-   surface, frame scheduling, normal-frame command encoder, submission, and
-   presentation. The H backend borrows device/queue capabilities and an encoder for
-   recording but owns mutable solver buffers, pipelines, bind groups, iteration state,
-   and accepted/trial commit. The renderer records into the host encoder and owns render
-   pipelines plus derived presentation textures/views. `RenderRepresentation` remains
-   GPU-object-free accepted-state metadata; the desktop brokers the matching borrowed
-   view. The CPU oracle owns no GPU object.
+5. **Current and future device/command ownership.** At Stage 0 the surface-bound
+   `GpuContext`, constructed by the desktop, owns instance/surface/adapter/device/queue;
+   the renderer performs the per-frame `Queue::write_buffer`, creates and finishes the
+   encoder, records rendering, and submits; the desktop acquires and presents the
+   frame. That is inventory, not the desired state. Only in WP10 does the integrated
+   desktop become the sole owner of adapter, device, queue, surface, frame acquisition,
+   normal-frame upload ordering, encoder, finish/submission, and presentation. H owns
+   mutable solver buffers/pipelines/iteration state and only records into a host
+   encoder. The renderer owns render resources and only records into the host encoder
+   from derived accepted-state views plus GPU-object-free metadata. It cannot retain
+   the queue, submit, present, advance simulation, or access mutable H state. The CPU
+   oracle owns no GPU object.
 
-6. **Normal-frame submission.** The target desktop frame uses one host-created encoder
-   and one submission ordered as admitted simulation work, accepted-state view
-   derivation, and rendering, then presentation. A CPU-controlled headless GPU solver
-   spike may use multiple submissions, waits, and tiny diagnostic readbacks only as a
-   documented research exception. It cannot enter the normal frame loop or survive
-   into production without a later ADR. If it is the only viable research solver, the
-   desktop may invoke it only as a paused diagnostic session that publishes one final
-   accepted state or failure; normal per-frame H integration remains blocked.
+6. **Headless research host and normal-frame submission.** WP7--WP8 plan a separate
+   surface-free host module inside the removable H research crate. The harness owns its
+   research-only instance, adapter, device, queue, encoders, submissions, polling,
+   mapping, bounded readback, run-card loop, and evidence writer; it has no window,
+   surface, renderer, desktop, presentation, or shipped-product role. H numerical
+   modules borrow its resources/encoder and do not submit. This harness may use multiple
+   submissions, waits, and tiny diagnostic readbacks, but that exception establishes no
+   desktop frame design. The future target desktop frame uses one desktop-created
+   encoder and one submission ordered as host-owned uploads, admitted simulation work,
+   accepted-state view derivation, and rendering, then presentation. The harness cannot
+   enter the normal frame loop or survive into production without a later ADR. If a
+   CPU-controlled method is the only viable research solver, desktop use is at most a
+   paused diagnostic session publishing one accepted state/failure; normal per-frame H
+   integration remains blocked.
 
 7. **Solver-native and render-visible state.** Authoritative Candidate H cell, face,
    residual, scalar-border, and reduction state uses solver-native storage buffers.
@@ -131,8 +142,10 @@ Consequences:
   gated on independent oracle readiness. A GPU solver is gated on operator conformance
   and a separate architecture spike/review.
 - The current renderer submission API will eventually need a focused refactor so the
-  desktop owns normal-frame encoding/submission. No such refactor occurs during
-  planning.
+  desktop owns normal-frame queue uploads, encoding, finish/submission, surface, and
+  presentation. Host-invoked resource creation distinguishes device-only creation from
+  queue/encoded uploads; renderer/H upload requests are scheduled by the desktop. No
+  such refactor occurs during planning or before WP10.
 - The current `SimulationBackend::advance -> ()` cannot convey preparation failure,
   pending GPU work, or an accepted/failed state. WP10 must review a backend-neutral
   prepare/perform-or-encode/collect-outcome lifecycle while keeping H-specific commands
@@ -171,7 +184,9 @@ Alternatives:
   experimental API surface and dependency graph would exceed the current evidence.
 - Let the H backend own a device/queue and submit independently. Rejected because it
   conflicts with the existing host/surface composition and prevents one authoritative
-  frame schedule.
+  frame schedule. This does not prohibit the quarantined WP7--WP8 surface-free harness
+  from acting as the research host; the H numerical backend remains a non-submitting
+  resource/encoding module in both contexts.
 - Let the renderer sample mutable solver buffers directly. Rejected because rendering
   would dictate solver layout and could observe trial/failed state.
 - Use storage textures as authoritative solver state. Rejected for the research baseline

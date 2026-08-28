@@ -51,7 +51,7 @@ The baseline is a six-member Rust 2024 workspace pinned to Rust `1.97.1`:
 | `liquid-light-core` | Strict TOML loading, validated material/quality/scene data, representation descriptors, fixed-step clock | None | Retain generic product configuration. Do not put Schedule R state here. |
 | `liquid-light-instrument` | Portable samples, controls, and one-shot actions | None | Existing performer input remains outside the first H slice. A later host adapter converts an accepted control sample to a prescribed run-card event. |
 | `liquid-light-sim` | `SimulationBackend`, analytic preview, renderer-facing representation | `core`, `instrument` | Retain the backend boundary; later add only backend-neutral accepted/failed-step and read-only representation concepts needed by H. |
-| `liquid-light-gpu` | `wgpu` instance, surface, adapter, device, queue, capabilities, and surface configuration | None | Continue platform/device ownership. It must not acquire H equations or solver buffers. |
+| `liquid-light-gpu` | Surface-bound `wgpu` instance, adapter, device, queue, capabilities, window, and surface configuration | None | Retain the actual Stage 0 desktop context. It must not acquire H equations or solver buffers; the removable WP7--WP8 headless host is a distinct research-only module. |
 | `liquid-light-render` | Analytic-preview WGSL render pipeline | `gpu`, `sim` | Later change command encoding and add read-only scientific views only in the desktop-integration package. It must not see mutable H state. |
 | `liquid-light-desktop` | `winit` lifecycle, asset composition, input sampling, fixed-step scheduling, rendering, presentation | all five libraries | Remains the only product host and eventual owner of frame submission. It does not own H solver internals. |
 
@@ -108,14 +108,30 @@ product crates. The analytic preview can implement preparation/acceptance trivia
 Exact Rust trait shape, lifetimes, and asynchronous token handling are WP10 API-review
 decisions, but an unobservable `advance -> ()` is not an acceptable H integration.
 
-`liquid-light-gpu::GpuContext` owns the instance, surface, adapter, device, queue,
-surface configuration, and window. The desktop owns the running composition and frame
-lifecycle. The renderer currently creates and submits its own command encoder, after
-which the desktop presents. Desktop integration must deliberately move normal-frame
-encoder and
-submission authority to the desktop so compute and render can be ordered in one host
-submission; this is a host-composition change, not permission to let the solver own the
-queue.
+The exact Stage 0 command path is not the desired later topology:
+
+```text
+desktop Running owns GpuContext
+  -> GpuContext::new(window) creates Instance and Surface,
+     requests Adapter/Device/Queue, configures Surface
+  -> Renderer::new uses Device to create shader, initialized uniform buffer,
+     bind-group resources, and render pipeline
+  -> each frame desktop acquires SurfaceTexture and creates its view
+  -> Renderer::render calls Queue::write_buffer for the preview uniform
+  -> Renderer::render creates CommandEncoder, records the render pass,
+     finishes, and calls Queue::submit
+  -> desktop calls Queue::present on the SurfaceTexture
+  -> resize/reconfigure is performed by GpuContext through Surface::configure
+```
+
+There is no Stage 0 diagnostic-copy, mapping, or polling path. Thus
+`liquid-light-gpu::GpuContext` currently owns the instance, surface, adapter, device,
+queue, surface configuration, and window; the desktop owns the aggregate composition,
+surface acquisition, and presentation schedule; and the renderer currently owns the
+per-frame queue upload, encoder creation, recording, finish, and submission. WP10 must
+deliberately move **all** normal-frame queue/encoder/submission authority—including the
+current `Queue::write_buffer`—to the desktop. This future state is not described as
+implemented at this baseline.
 
 The renderer already consumes a GPU-object-free `RenderRepresentation` and never
 samples input or advances simulation. Candidate H will preserve the semantic boundary
@@ -123,6 +139,13 @@ and the GPU-object-free representation: it carries accepted-state, field, and de
 view identity, not a `wgpu` handle. At integration time the desktop brokers the matching
 borrowed read-only texture view separately, as it already brokers the surface target.
 Renderer access to mutable solver buffers is forbidden.
+
+WP7 and WP8 do not depend on this migration. Their surface-free research harness lives
+inside the removable H research crate and owns a separate research-only instance,
+adapter, device, queue, encoder/submission, polling, mapping, and readback lifecycle.
+It has no window, surface, renderer, desktop, or presentation dependency and supplies
+borrowed resources/encoders to H numerical modules. Its submissions are bounded
+diagnostic research exceptions and establish no desktop frame design.
 
 ### 3.3 Schemas, data, tests, and validation
 
@@ -241,6 +264,15 @@ for every operator, flux, energy term, quadrature, residual component, reduction
 diagnostic packing step. Bounded, explicitly requested readback compares each kernel
 with the CPU oracle before any GPU nonlinear solver exists.
 
+WP7--WP8 use a planned surface-free host module inside
+`liquid-light-h-research`. That headless research harness owns its research-only
+instance, adapter, device, queue, encoder creation, submission, polling, mapping, and
+bounded readback; consumes versioned run cards; and emits the common evidence schema.
+It has no window, presentation surface, renderer, desktop, or shipped-product role.
+The separately authored H numerical modules own solver buffers/pipelines and record
+into harness-provided encoders. The entire harness is removable with the H crate, and
+its research submissions do not settle normal desktop submission architecture.
+
 Portable GPU arithmetic is WGSL `f32`; optional native Vulkan/SPIR-V `f64` is neither
 required nor planned. The nonlinear architecture is deliberately left behind a solver
 spike gate. The bounded initial hypothesis is a headless CPU-controlled damped-Newton
@@ -275,6 +307,31 @@ The planned GPU ownership table is normative:
 | Renderer | Render pipelines plus derived presentation textures/views; the render pass receives only their read side and GPU-object-free accepted-state metadata |
 | Diagnostics | Explicitly requested reductions and bounded staging/readback resources with reason and evidence identity |
 | CPU oracle | CPU memory only; no GPU object, queue, surface, or renderer role |
+
+That table describes the future integrated desktop path. Reaching it is a WP10
+migration with the following complete ownership assignment:
+
+| Operation | Stage 0 owner | Future WP10 owner and rule |
+| --- | --- | --- |
+| Adapter/device/queue acquisition | `GpuContext::new(window)` in the GPU crate, constructed by desktop | Desktop host owns and retains the sole integrated instance/adapter/device/queue context. |
+| Surface creation/configuration and frame acquisition | `GpuContext`, with desktop calling acquisition | Desktop host owns surface creation/configuration, frame acquisition, and surface-error policy. |
+| Resource/pipeline creation | Renderer uses `Device`; no H resources exist | Renderer and H create only their own pipelines/resources during host-invoked initialization with a borrowed `Device`; neither retains or submits through a `Queue`. |
+| Initialization data | Renderer uses `create_buffer_init` while constructing its uniform | Device-only initialized creation may remain inside host-invoked resource construction. Any operation requiring a queue or encoded copy is returned as an initialization-upload request and executed/encoded by the desktop before first use. |
+| Per-frame uploads | Renderer calls `Queue::write_buffer` | Renderer prepares immutable uniform/upload payloads and destination identity; desktop validates and performs every queue write in a host upload phase before encoding/submission. H uses the same host-scheduled rule for any prescribed-data upload. |
+| Resize/reconfiguration | `GpuContext::resize/reconfigure` configures the surface | Desktop reconfigures the surface and sends GPU-object-free size/format metadata to resource owners; renderer/H may recreate their own resources from a borrowed `Device` but cannot configure the surface or submit. |
+| Encoder creation | Renderer | Desktop creates the one normal-frame encoder. |
+| Simulation and diagnostic-view encoding | No H path | H records simulation and accepted-state derive/copy work into the host-provided encoder; explicit integrated diagnostics are host-scheduled. |
+| Rendering | Renderer records its pass | Renderer records only into the host-provided encoder using derived accepted-state views and GPU-object-free metadata. |
+| Finish and queue submission | Renderer | Desktop finishes and makes the sole normal-frame submission. |
+| Presentation | Desktop through `GpuContext` | Desktop presents after submission. |
+| Diagnostic copies, map, and poll | No Stage 0 path | Desktop owns explicit integrated diagnostic scheduling/polling; it is never routine rendering. The separate WP7--WP8 harness owns only its isolated research diagnostics. |
+
+No renderer method in the future path receives input events, a mutable backend, mutable
+H buffers, a retained queue, or submission authority. A renderer cannot advance or
+commit simulation. The desktop brokers only read-only views derived from an accepted
+state plus GPU-object-free state/field metadata. Initialization and per-frame upload
+requests are explicit in command ordering, so no undocumented renderer-owned queue path
+survives.
 
 Normal operation uses one host-created command encoder and one submission per frame.
 The disposable headless solver spike may perform multiple submissions, poll/wait, and

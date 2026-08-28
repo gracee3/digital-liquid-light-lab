@@ -24,28 +24,44 @@ substitute for cell/face/residual conformance and the mandatory numerical gates.
 
 ## 2. Resource and command ownership
 
-The normative ownership boundary is:
+There are two deliberately separate future hosts: a removable surface-free research
+harness for WP7--WP8 and the existing desktop application for WP9--WP10 integration.
+The H **numerical** modules own solver resources but never acquire or retain a host
+queue. The normative ownership boundary is:
 
 | Owner | May own | Must not own or do |
 | --- | --- | --- |
-| Desktop host | Adapter, device, queue, surface, frame scheduler, normal-frame command encoder, submission, presentation | H iteration state or equation-specific buffers |
-| H GPU backend | Mutable solver buffers, compute pipelines, bind groups, work buffers, accepted/trial state, iteration metadata | Surface, adapter/device/queue lifetime, presentation, input sampling, renderer mutation |
+| Headless H research harness, WP7--WP8 only | Its research-only instance, surface-free adapter, device, queue, encoder creation, submission, polling, staging-map/readback lifecycle, run-card loop, and evidence writer | Window, surface, presentation, renderer, desktop frame lifecycle, or shipped application role |
+| Desktop host, future WP10 topology | Adapter, device, queue, surface, frame acquisition/scheduler, normal-frame encoder, upload ordering, finish/submission, and presentation | H iteration state or equation-specific buffers |
+| H GPU numerical modules | Mutable solver buffers, compute pipelines, bind groups, work buffers, accepted/trial state, iteration metadata; encode into an encoder supplied by the active host | Surface, adapter/device/queue lifetime, submission, presentation, input sampling, renderer mutation |
 | Renderer | Render pipelines and derived presentation textures/views; GPU-object-free accepted-state metadata | Mutable solver state, H stepping, input events |
 | Diagnostics | Named reduction outputs and bounded staging buffers for an explicit request | Routine field readback or hidden solver control |
 | CPU oracle | CPU-only state, residuals, checkpoints, comparisons | Any GPU or surface ownership |
 
-The normal desktop path evolves toward one host-created encoder containing, in order,
-an admitted H step, accepted-state diagnostic/render derivation, and render pass; the
-host then finishes and submits once before presentation. `wgpu` command encoders can
-record compute, render, and transfer operations before producing one command buffer,
-which fits this ownership boundary. The current renderer-owned encoder/submission is a
-known integration seam and changes only in WP10 after the H backend passes earlier
-gates.
+The existing `liquid-light-gpu::GpuContext::new(window)` is surface-bound and is not a
+headless factory. WP7 therefore plans a distinct host module inside the removable
+`liquid-light-h-research` crate. That harness consumes versioned run cards, performs
+surface-free adapter/device admission, owns all research submission/poll/map operations,
+and emits the common evidence schema. It supplies borrowed device/queue access and a
+host-created encoder to the separately authored H kernel modules; acquisition and
+equations remain separate modules even though both are deleted with the crate. This is
+a development harness, not another shipped application, and no harness is created by
+this planning task. A harness run uses one selected adapter/device and is not run as a
+second concurrent graphics stack beside the desktop.
 
-A headless WP8 research spike may use CPU-controlled iterations with multiple
-submissions, waits, and bounded readbacks. Every such use records its diagnostic
-rationale. The path is isolated from normal frames and must be deleted or superseded
-before any production work unless a later ADR explicitly retains it.
+The normal desktop path later evolves toward one desktop-created encoder containing,
+in order, an admitted H step, accepted-state diagnostic/render derivation, and render
+pass; the desktop then finishes and submits once before presentation. `wgpu` command
+encoders can record compute, render, and transfer operations before producing one
+command buffer, which fits this ownership boundary. The current renderer-owned queue
+upload, encoder, finish, and submission are known integration seams and change only in
+WP10 after the H backend passes earlier gates.
+
+A headless WP7 conformance run or WP8 research spike may use harness-owned multiple
+submissions, waits, polling, and bounded readbacks. Every such use records its
+diagnostic rationale. The path is isolated from normal frames and must be deleted or
+superseded before any production work unless a later ADR explicitly retains it. Its
+ability to submit establishes no desktop or production frame-submission design.
 
 ## 3. Solver-native storage decision
 
@@ -76,6 +92,16 @@ small pass group. Tiny fixtures supply exact inputs from the run card. Output is
 to a bounded staging buffer only when the conformance request names the kernel and
 fields. Comparisons retain CPU `f64`, CPU-rounded-to-`f32` where meaningful, raw GPU
 `f32`, units, indexing, and operation/reduction identity.
+
+“Independently” is normative: WGSL kernels are separately authored from the written
+specification and may not be emitted by, include, translate, or call CPU executable
+operator/residual logic. The shared layer is limited to declarative schemas, units,
+canonical indices/orientations, plain fixture inputs, reduction-tree descriptions, and
+diagnostic/result names. Expected outputs name an analytic/hand calculation,
+conservation identity, manufactured oracle, HDA-003 fixture, or another independently
+reviewed source. CPU/GPU agreement without such a third anchor is not by itself a
+correctness claim. WP7 records a source dependency/call-graph review before its first
+conformance disposition.
 
 | Kernel/pass | Authoritative input and output | Required conformance evidence |
 | --- | --- | --- |
@@ -170,16 +196,24 @@ does not satisfy the normal-frame target.
 ### 6.2 Research exception
 
 ```text
-headless harness owns experiment loop, not GPU objects
-  -> host creates/submits bounded compute iteration
-  -> explicit wait/poll and requested readback
+versioned run card
+  -> surface-free headless harness acquires research adapter/device/queue
+  -> harness creates encoder and asks H numerical module to record bounded work
+  -> harness finishes/submits
+  -> harness explicitly waits/polls, maps, and performs requested bounded readback
   -> CPU chooses line-search/next trial
-  -> repeat or emit reason-coded failure
-  -> never enter renderer or normal frame path
+  -> repeat or emit common-schema evidence and reason-coded failure
+  -> never create a surface or enter renderer/desktop normal-frame paths
 ```
 
-Only the host/GPU context owns queue operations. The H backend supplies encodable work
-and state transitions. The exception cannot be invoked by routine performer input.
+The research harness is the host for this path and owns its research-only instance,
+adapter, device, queue, encoders, submissions, polling, mapping, and readback. H
+numerical modules supply solver resources plus encodable work/state transitions and do
+not submit. The harness has no `winit`, surface, presentation, renderer, desktop, or
+`SimulationBackend` dependency; it consumes the common run card and emits the common
+evidence schema. It remains removable with the H research crate. The exception cannot
+be invoked by routine performer input, and its multi-submit behavior is not evidence
+for the normal desktop frame architecture.
 
 ## 7. Required diagnostics and failure propagation
 
@@ -215,16 +249,22 @@ precede any later optical work.
 ## 9. Primary implementation references and limitation
 
 The workspace-pinned [`wgpu 30.0.1` command encoder](https://docs.rs/wgpu/30.0.1/wgpu/struct.CommandEncoder.html)
-documents combined compute, render, and transfer recording followed by submission;
+documents combined compute, render, and transfer recording followed by finish, while
+the exact-version [`Queue`](https://docs.rs/wgpu/30.0.1/wgpu/struct.Queue.html)
+documents uploads and command-buffer submission;
 [`Buffer`](https://docs.rs/wgpu/30.0.1/wgpu/struct.Buffer.html) documents mapped-buffer
 exclusivity and mapping behavior. The normative portable shader language is the
 [W3C WGSL specification](https://www.w3.org/TR/WGSL/). These sources establish API and
-language capabilities only. They do not establish Candidate H energy, convergence,
-performance, or moving-gap correctness.
+language capabilities only. They permit host-supplied encoding and a surface-free
+research loop; they do not show that the repository already has either ownership
+topology and do not establish Candidate H energy, convergence, performance, or moving-
+gap correctness.
 
 ## 10. Gate outcome
 
 GPU operator work may begin only after oracle readiness. GPU solver work may begin only
-after every listed operator has conformance evidence. WP9 remains blocked until the WP8
-review selects a bounded research solver without altering Schedule R. Desktop integration
-remains blocked until WP9 passes its numerical acceptance subset.
+after every listed operator has conformance evidence and the numerical call-graph
+independence check passes. WP9 remains blocked until the WP8 review selects a bounded
+research solver without altering Schedule R. Desktop integration remains blocked until
+WP9 passes its numerical acceptance subset; the WP10 ownership migration is not a
+prerequisite for the surface-free WP7--WP8 harness.

@@ -334,15 +334,22 @@ quadrature, Schedule R residual blocks, named reductions, and diagnostic packing
 Compare bounded tiny outputs with the CPU oracle on Iris Xe/Vulkan before a GPU solver.
 
 **Expected files/crates.** H research `src/gpu/contract.rs`, `src/gpu/conformance.rs`,
-`shaders/h/*.wgsl`, GPU fixture tests, and only the focused `wgpu` dependency already
-present at workspace level. `liquid-light-gpu` may supply borrowed device/queue context
-but receives no H equations.
+`src/gpu/headless_host/`, `shaders/h/*.wgsl`, GPU fixture tests, and only the focused
+`wgpu` dependency already present at workspace level. The planned surface-free host
+module owns its research-only instance/adapter/device/queue, encoder creation,
+submission, polling, mapping, and bounded readback. It consumes run cards and emits the
+common evidence schema; it has no `liquid-light-gpu`, `winit`, surface, renderer,
+desktop, or presentation dependency. H numerical modules borrow resources/encoders
+from that host and own the equation-specific buffers/pipelines. No harness is created
+by this planning task.
 
 **Tests.** Every kernel row in the
 [GPU plan](h-gpu-conformance-and-solver-plan.md); shader parse/validation; adapter
 limit/feature admission; boundary/corner/shared-face identity; `3N+1` residual and
 gauge; reduction-tree controls; HDA-003; fixed/moving energy terms; domain/nonfinite
-flags; staging/readback bounds and reason records.
+flags; staging/readback bounds and reason records; surface-free acquisition and
+removal; and a source dependency/call-graph audit proving the WGSL numerical path is
+not generated from or calling the CPU operator/residual implementation.
 
 **Evidence.** CPU raw and rounded reference, raw GPU field/scalar output, adapter/API/
 driver/limits, dispatch/workgroup/reduction IDs, comparison classification, readback
@@ -353,17 +360,21 @@ passes declared feature/limit preflight; no optional native feature is required.
 
 **Exit conditions.** Every operator has accepted tiny-fixture evidence or a blocking
 finding; no nonlinear GPU solver is needed to claim operator conformance; mutable state
-never enters the renderer.
+never enters the renderer. Each comparison has expected-value provenance and, where
+practical, a hand/analytic/conservation/manufactured/HDA-003 third anchor; CPU/GPU
+agreement alone is not a pass.
 
 **Explicit deferrals.** GPU nonlinear solver, desktop integration, performance,
 pigment, optical rendering, and visual scoring.
 
-**Lifetime and coupling.** Kernels are disposable research code. Maximum coupling is
-the H contract plus borrowed `wgpu` device/queue and explicit conformance harness—no
-surface, `winit`, renderer, or desktop dependency.
+**Lifetime and coupling.** Kernels and the surface-free host are disposable research
+code. Maximum coupling is the H declarative contract plus workspace-pinned `wgpu`—no
+surface, `winit`, renderer, desktop, or `liquid-light-gpu` dependency. The host owns
+research GPU lifetime/submission; the numerical modules own H state and only encode.
 
-**Rollback/removal.** Delete H GPU modules/shaders and their dependency edge. CPU oracle
-and existing analytic preview remain unchanged.
+**Rollback/removal.** Delete the H headless host, GPU modules/shaders, run cards, and
+their dependency edge. No generic crate API remains; CPU oracle and existing analytic
+preview stay unchanged.
 
 ## 10. WP8 — GPU solver architecture spike
 
@@ -374,7 +385,8 @@ and explicit versus equivalent projected gauge treatments. The spike measures
 dependency/dispatch/state/diagnostic feasibility, not performance.
 
 **Expected files/crates.** Quarantined H research `src/gpu/spike/` modules and spike run
-cards. No desktop or renderer change. Any additional solver dependency requires a
+cards, executed only by the WP7 surface-free research host. No desktop, renderer,
+surface, or `liquid-light-gpu` change. Any additional solver dependency requires a
 separate documented decision; none is preselected here.
 
 **Tests.** Exact residual after candidate iterations; accepted/trial state isolation;
@@ -400,8 +412,8 @@ compiled or converged one-off spike alone is not selection evidence.
 optics, pigment, and other hardware.
 
 **Lifetime and coupling.** Entire spike is disposable and expected to be deleted after
-selection. Maximum coupling is H GPU conformance modules plus the host GPU context in a
-headless harness.
+selection. Maximum coupling is H GPU conformance modules plus the research-owned
+surface-free host. Harness submissions/polling do not define the desktop frame path.
 
 **Rollback/removal.** Delete `spike/` and its run cards/dependencies. Preserve its
 review/evidence and the operator-conformance path.
@@ -448,20 +460,31 @@ behavior returns unchanged.
 ## 12. WP10 — Desktop diagnostic integration
 
 **Scope.** Integrate the admitted H backend into the sole native Linux desktop host.
-Move normal-frame encoder/submission ownership to the host, encode simulation then
-derived diagnostic views then rendering, expose explicit accepted/failure status, and
-preserve analytic preview as a separately labeled pipeline proof. Performer controls
-remain disabled for H until prescribed-control admission is independently planned.
+Migrate the complete Stage 0 GPU path—not only encoder creation—from the current split
+ownership to desktop-host ownership: adapter/device/queue/surface, frame acquisition,
+queue-upload ordering, encoder creation, finish/submission, and presentation. Encode
+simulation, then accepted-state diagnostic views, then rendering; expose explicit
+accepted/failure status; and preserve analytic preview as a separately labeled pipeline
+proof. Performer controls remain disabled for H until prescribed-control admission is
+independently planned. This migration begins only in WP10 and is unnecessary for every
+CPU package, the WP7 surface-free harness, and the WP8 spike.
 
-**Expected files/crates.** Focused changes in desktop, renderer encode API,
-`liquid-light-sim` representation, and H backend adapter; no new application. Add only
-scientific diagnostic shaders/views required by the plan.
+**Expected files/crates.** Focused changes in desktop, renderer preparation/upload and
+encode boundaries, `liquid-light-sim` representation, and H backend adapter; no new
+application. Add only scientific diagnostic shaders/views required by the plan. Exact
+Rust types remain an API-review decision rather than being frozen here.
 
-**Tests.** One host submission ordering; simulation-before-derive-before-render;
-renderer cannot mutate/backend cannot present; failure renders previous accepted state
-with status; no routine readback; device/surface error separated from solver failure;
-reset/replay; representation state ID; headless harness remains independent; analytic
-preview remains labeled non-solver.
+**Tests.** Inventory and assert ownership of adapter/device/queue acquisition; surface
+creation/configuration; resource creation; initialization uploads; per-frame
+`Queue::write_buffer`-equivalent uploads; resize/reconfiguration; encoder creation;
+simulation/derive/render recording; finish; queue submission; presentation; and any
+diagnostic copy/map/poll. Verify one host submission ordered as host uploads,
+simulation, accepted-state derive, and render; renderer retains no queue and cannot
+mutate/advance simulation, submit, present, or access mutable H buffers; H cannot submit
+or present; failure renders the previous accepted state with status; no routine
+readback; device/surface errors stay separate from solver failure; reset/replay and
+representation state IDs pass; the headless harness remains independent; and the
+analytic preview stays labeled non-solver.
 
 **Evidence.** Ownership/command trace, accepted/failure screenshots only as diagnostic
 UI evidence (not visual score), submission/state IDs, readback log, adapter provenance,
@@ -472,7 +495,13 @@ accepts the host encode API change; desktop integration is separately authorized
 
 **Exit conditions.** The existing application can request a prescribed H research step,
 receive accepted/failure, render read-only scientific state, and present under the
-ownership table; no numerical claim derives from presentation alone.
+ownership table; no numerical claim derives from presentation alone. Desktop is the
+only integrated owner of the queue, upload ordering, encoder, finish/submit, surface,
+and presentation. H encodes into the host encoder and owns mutable solver resources;
+the renderer encodes into that encoder from derived accepted-state views plus
+GPU-object-free metadata. Host-invoked resource creation and every initialization or
+later upload have an explicit device/queue/encoded-copy route, leaving no renderer-owned
+queue or submission path.
 
 If WP8/WP9 provide only a CPU-controlled multi-submit solver, this exit is narrowed to
 an explicitly invoked paused diagnostic session that publishes one accepted state or
