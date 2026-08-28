@@ -77,15 +77,17 @@ eight bounded plan corrections. Their
 [correction record](docs/research/implementation/h-plan-audit-correction-record.md)
 maps the incorporated text while retaining the review's independent authorship.
 
-Candidate H CPU residual/Jacobian slice implemented; independent implementation review
-pending. The slice is a serial `f64` research instrument for WP1/WP2 only; it is not a
-solver, accepted-state generator, GPU backend, benchmark, or production selection. See
-the [implementation record](docs/research/implementation/h-cpu-residual-jacobian-slice.md).
+Candidate H WP1/WP2 is implemented and independently accepted for research progression
+at the remotely verified gate `ee82ebe068bc8e800215b013f1526c7705a48f09`.
+The slice remains a serial `f64` research instrument: it is not a solver,
+accepted-state generator, GPU backend, benchmark, or production selection. See the
+[implementation record](docs/research/implementation/h-cpu-residual-jacobian-slice.md),
+[final closure](docs/research/reviews/review-i-h-wp1-wp2-correction-closure-2.md), and
+[campaign ledger](docs/research/implementation/h-cpu-oracle-campaign-ledger.md).
 
-**Review F bounded corrections incorporated; targeted closure verification pending.**
-The project is still not authorized for Candidate H implementation, dependency
-additions, Newton solving, GPU work, renderer migration, numerical or performance
-claims, visual scoring, H/M comparison, or production-solver selection. The H/M
+Only bounded WP3 CPU-oracle research may proceed next. GPU work, renderer migration,
+numerical or performance claims, visual scoring, H/M comparison, and production-solver
+selection remain unauthorized. The H/M
 comparison protocol remains deferred while M is not continuum-ready; production
 implementation remains frozen pending later numerical, optical/performer, and
 production-ADR gates.

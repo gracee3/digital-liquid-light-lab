@@ -64,10 +64,11 @@ authorizes implementation.
 
 ## 3 — Disposable low-resolution Candidate H backend
 
-Candidate H CPU residual/Jacobian slice implemented; independent implementation review
-pending. This completes only WP1/WP2's fixed-gap residual, standalone HDA-003 assembly,
-and dense finite-difference Jacobian boundary; WP3 and every later package remain
-deferred.
+Candidate H WP1/WP2's fixed-gap residual, standalone HDA-003 assembly, and dense
+finite-difference Jacobian boundary are independently accepted for research progression
+at remotely verified gate `ee82ebe068bc8e800215b013f1526c7705a48f09`. This is not a
+solver or benchmark. WP3 is the next bounded research package; WP4 and later packages
+remain conditional on their preceding independent gates.
 
 Entry: the H discrete-invariant specification is independently accepted and a bounded
 implementation plan identifies every required diagnostic. The plan is complete and
@@ -76,12 +77,11 @@ Its eight bounded required corrections are incorporated and traced by the
 [plan-audit correction record](research/implementation/h-plan-audit-correction-record.md),
 but they still require targeted independent closure verification.
 
-**Review F bounded corrections incorporated; targeted closure verification pending.**
-The project is not yet authorized for Candidate H implementation, dependency additions,
-Newton solving, GPU work, renderer migration, numerical or performance claims, visual
-scoring, H/M comparison, or production-solver selection. After a later explicit
-authorization, only a disposable low-resolution H research prototype may be implemented
-behind `SimulationBackend`. Rendering consumes representations and never input events
+**WP1/WP2 accepted for research progression; WP3 not yet implemented.** Only the
+bounded serial CPU-oracle WP3 package is authorized next. GPU work, renderer migration,
+numerical or performance claims, visual scoring, H/M comparison, and production-solver
+selection remain unauthorized. Any later research backend remains behind
+`SimulationBackend`. Rendering consumes representations and never input events
 or simulation mutation. Keep evolving fields GPU-resident; readbacks require explicit
 diagnostic/export rationale. Design and validate one named GPU first.
 [The work-package gates](research/implementation/h-work-packages-and-gates.md) keep the
