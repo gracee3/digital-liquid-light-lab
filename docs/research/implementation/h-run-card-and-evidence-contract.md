@@ -43,6 +43,7 @@ precision = f64 | f32
 algorithm_id, implementation_mode
 
 [grid]
+geometry_id = uniform-cartesian-equal-area-v1
 nx, ny, lx, ly, origin, cell_order
 x_face_order, y_face_order, orientation_convention
 closed_perimeter = true
@@ -76,6 +77,9 @@ delta_t, number_of_steps, event ordering
 [solver]
 residual scales, variable scales, iteration caps, globalization controls
 linearization/Jacobian ID, initial-guess ID, rejection/retry policy
+finite-difference absolute/relative/ULP steps by block
+finite-difference multiplier sequence, admissibility/bound policy, sensitivity gates
+linear-result contract ID and calibrated required diagnostics, when WP3 is enabled
 
 [quadrature]
 rule = composite-eight-node-gauss-legendre
@@ -103,8 +107,9 @@ not resolve an asset from the process working directory implicitly.
 
 The schema freezes:
 
-- the approved uniform rectangular grid, with `hx = lx/nx`, `hy = ly/ny`, one common
-  cell area `|C| = hx*hy`, row-major cell IDs, and separate x/y-face IDs;
+- exactly the approved equal-area uniform Cartesian grid under
+  `uniform-cartesian-equal-area-v1`, with `hx = lx/nx`, `hy = ly/ny`, one common cell
+  area `|C| = hx*hy`, row-major cell IDs, and separate x/y-face IDs;
 - global positive face orientation and each `s_Cf` incidence sign;
 - one exact-closed representation for exterior faces;
 - SI units or explicit dimensionless scales for every stored field;
@@ -135,7 +140,15 @@ For every admitted cell, the compiler stores `Delta V_C` first, then forms
 and continuity consume the original stored `Delta V_C`; neither endpoint subtraction
 nor a rate-to-volume reconstruction is allowed. Curved, cut-cell, nonuniform, adaptive,
 or non-Cartesian grids are not schema-v1 variants because they require new operator and
-boundary proofs.
+boundary proofs. Rectangular cells with `hx != hy` are supported because every cell
+still has the same area and the approved x/y operators retain their declared spacing.
+Per-cell area arrays, nonuniform coordinate edges, or any unequal cell areas are
+rejected during schema validation **before** state construction, gap certification, or
+residual assembly with stable reason `unsupported-grid-unequal-area-v1`; evidence
+records the geometry ID and offending field or first mismatched cell. An implementation
+may internally materialize a constant area array, but that convenience does not imply
+unequal-area support. No compatibility, conservation, convergence, or accuracy claim
+extends to a rejected geometry.
 
 Potential changes occur only between accepted states. The state is frozen while
 recording
@@ -192,6 +205,26 @@ relative reporting quantities, iteration/work caps, line-search sequence, quadra
 cap, nonfinite/domain checks, and retry policy. Backend defaults may fill only fields
 whose value is serialized into the resolved run card before execution.
 
+For WP2, `linearization/Jacobian ID` is exactly `h-fd-jacobian-v1` and binds the
+complete rule in the
+[oracle plan](h-reference-oracle-plan.md#51-versioned-finite-difference-contract).
+The resolved card serializes, by unknown block, the positive variable and residual
+scales, dimensionless absolute and relative requested-step components, integer ULP
+count, ordered multiplier sequence, shrink/expansion caps, diagnostic-only versus
+coefficient-required phase-bound policy, cancellation policy, sensitivity columns and
+multipliers, and every calibration-record ID. No implicit backend default survives
+resolution. Evidence for every column retains requested and realized steps, `f64` bit
+patterns, stencil/formal order, all attempted points and domain outcomes, cancellation
+and sensitivity diagnostics, and rejection reason. Pressure entries are perturbed as
+independent bordered unknowns; they are not projected through the gauge row.
+
+For WP3, the card additionally names `h-dense-linear-result-v1`, the chosen library and
+resolved feature graph, serial-execution policy, required versus optional linear
+diagnostics, and calibration record. Stable linear outcomes distinguish nonfinite
+input, factorization failure, singular/rank-deficient factors, nonfinite solution,
+excessive backward error, required diagnostic unavailable, and an admissible solve.
+Library return alone is never acceptance.
+
 An accepted result requires:
 
 - preparation and coefficient-domain admission;
@@ -240,9 +273,50 @@ target/h-research/evidence/
 
 TOML is used for typed metadata because it matches current repository conventions.
 CSV is used for inspectable scalar series and tiny rectangular fields. This plan does
-not choose a binary field format. Evidence is normally untracked; promotion under a
-future `docs/research/evidence/` review requires an explicit task, provenance check,
-and size/licensing decision.
+not choose a binary field format. Ordinary failed, exploratory, or bulky raw evidence
+remains untracked. This correction task creates no evidence artifact.
+
+### 6.1 Mandatory durable decision capsule
+
+Raw output under `target/h-research/evidence/` cannot by itself support a passed gate,
+architecture choice, numerical claim, or WP6/WP8/WP12 disposition. Before such a
+decision is accepted, an explicitly authorized promotion task must create and review a
+tracked capsule at:
+
+```text
+docs/research/evidence/h/<gate-or-decision-id>/<capsule-id>/
+  decision.toml
+  resolved-run-card.toml
+  diagnostics-summary.toml
+  artifacts.sha256
+  fixtures/                    # only small canonical inputs needed by the decision
+```
+
+The capsule is a durable decision record, not a dump of every run. It must retain:
+
+- the exact resolved run-card bytes, or a canonical serialized equivalent plus the
+  canonicalization ID, and its SHA-256;
+- source commit and dirty-state status;
+- Rust toolchain/target, dependency-lock identity, exact dependency versions, and
+  resolved feature graph;
+- relevant CPU and, for GPU evidence, adapter/backend/driver identity;
+- a machine-readable diagnostic summary with raw and defect-corrected budgets stored
+  as separate fields;
+- every expected gate outcome, skip, rejection, and stable failure reason;
+- the reduction-tree/catalog identities;
+- an algorithm-tagged inventory and hash for every raw artifact on which the decision
+  relies;
+- any small canonical reference fixture required to reproduce the conclusion; and
+- for each large artifact not stored in Git, its durable location, owner/retention
+  class, availability status, and hash.
+
+Promotion requires provenance, size, and licensing review and a commit that makes the
+capsule reviewable. If a large raw artifact is later discarded and no durable location
+remains, the capsule marks it unavailable. A later document may rely only on the exact
+inputs, summarized values, fixtures, and other details that remain reproducible from
+the capsule; it may not cite an unrecoverable raw detail. If the capsule is insufficient
+to audit the proposed conclusion, the gate or decision remains unpassed. Exploratory
+failures need no capsule unless a later claim relies on them.
 
 `run-card-sha256` is the SHA-256 of the exact resolved UTF-8/LF run-card bytes. Every
 referenced payload has its own algorithm-tagged hash. The hashing library is not
@@ -277,7 +351,9 @@ At minimum, every accepted or failed attempt can report:
 | Family | Required values |
 | --- | --- |
 | Compatibility | Boolean stored-volume certificate, dependent cell/tree, shared-face/sign certificate, materialized row-sum residual |
+| Jacobian | Contract ID, variable/residual scales, column order, requested/realized step and bit pattern, stencil/order, point admission, cancellation and sensitivity diagnostics, column hash/value, rejection reason |
 | Nonlinear | raw/scaled residual by block, global norm, update norm, iterations, trial factors, success/failure |
+| Linear | Stable project result code; matrix/RHS norms; pivot/permutation data; minimum/maximum pivot; labeled pivot-ratio/growth diagnostics when computed; absolute residual; normalized backward error; solution norm; condition estimate with method/provenance or explicit `not-computed` reason |
 | Pressure | compatibility preflight, mean/gauge residual, `lambda_p`, pressure comparison modulo gauge |
 | Conservation | phase 0/1 inventories, exchange balance, `q0 + q1 - b`, optional pigment inventory/support |
 | Bounds/domain | minimum/maximum `b`, `q_i`, `phi`, carrier amounts, coefficient minima/maxima, nonfinite flags |

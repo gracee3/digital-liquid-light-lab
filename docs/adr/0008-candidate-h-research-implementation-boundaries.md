@@ -27,18 +27,31 @@ Decision:
    instruments, not products or fallback simulators. Android, iOS, browsers, dual-GPU,
    distributed execution, and full 3D are outside this research plan.
 
-2. **Shared meanings, separate implementations.** One versioned Candidate H research
-   contract defines grid/face identity, Schedule R state, run cards, prescribed data,
-   reduction trees, diagnostics, evidence, and accepted/failed results. CPU and GPU
-   implementations share these meanings, fixtures, and diagnostic names. They need not
-   share arithmetic, memory layout, Jacobian strategy, or nonlinear-solver internals.
+2. **Shared meanings, independently authored numerical implementations.** One
+   versioned Candidate H research contract defines units, grid/face identity, Schedule
+   R state, run cards, prescribed data, reduction-tree descriptions, plain fixture
+   inputs, diagnostics, evidence, and accepted/failed results. CPU and GPU paths may
+   share only those declarative meanings and plain transfer structures. They must not
+   call, include, generate, macro-expand, or translate one shared executable operator,
+   stencil, flux, quadrature, energy, residual, or reduction implementation. Expected
+   values cannot be produced by the path under test. Their agreement is paired where
+   practical with hand-computable microgrids, analytic rest states, conservation/
+   cancellation identities, manufactured solutions, or HDA-003 regressions, and WP7
+   requires a dependency/call-graph independence review.
 
 3. **CPU oracle role.** A serial deterministic `f64` oracle validates operators,
    residuals, algebraic gates, manufactured solutions, nonlinear failures, and tiny
    reference states. It does not implement the shipped `SimulationBackend`, own GPU
    resources, make performance claims, or run automatically after GPU failure. Its
    first root-solver hypothesis is a project-owned damped-Newton driver with dense
-   finite-difference Jacobian and a separately reviewed dense direct solve.
+   finite-difference Jacobian and a separately reviewed dense direct solve. WP2's
+   Jacobian follows the run-card-versioned perturbation, representability, central/
+   one-sided, admissibility, sensitivity, and failure contract; WP1/WP2 use no linear-
+   algebra dependency or factorization. `faer 0.24.4` is only a provisional WP3
+   candidate with defaults disabled, only `std`/`linalg` enabled, a resolved graph that
+   excludes Rayon/default extras, and explicit serial execution. Project-owned
+   finiteness, pivot/permutation, residual, backward-error, condition-provenance, and
+   stable failure semantics surround any future library solve.
 
 4. **GPU backend role.** The portable research baseline is WGSL `f32` through `wgpu`.
    Operator-conformance kernels precede selection or implementation of a GPU nonlinear
@@ -79,13 +92,21 @@ Decision:
    field/range, reason, run-card/state identity, and GPU provenance. Rendering never
    justifies CPU mutation or readback of evolving state.
 
-9. **Run-card and evidence authority.** Strict versioned TOML run cards prescribe
-   geometry, initial state, materials, certified gap history, potential/source event
-   ordering, time step, solver/quadrature controls, backend/precision, reduction-tree
-   identity, expected gates, and deterministic seed. An accepted or failed attempt
-   emits provenance-bearing evidence. Generated evidence is normally untracked and is
-   promoted only through explicit review. The `1/60` HDA-003 diagnostic names its exact
-   reduction association.
+9. **Run-card and evidence authority.** Strict versioned TOML run cards prescribe only
+   the approved equal-area uniform Cartesian geometry, initial state, materials,
+   certified gap history, potential/source event ordering, time step, solver/
+   quadrature controls, backend/precision, reduction-tree identity, expected gates,
+   and deterministic seed. Unequal-area/nonuniform geometry rejects before state or
+   residual assembly; a stored constant area array does not imply support. An accepted
+   or failed attempt emits provenance-bearing raw evidence under the untracked
+   `target/h-research/evidence/` tree. Before any run supports a passed gate,
+   architecture choice, or numerical claim, an explicitly reviewed tracked decision
+   capsule must retain the exact/canonical run card and hash, source/dirty state,
+   toolchain/dependencies, relevant hardware/backend, machine-readable diagnostics and
+   outcomes, reduction identity, raw-artifact inventory/hashes, small required fixture,
+   and durable location/retention status for large artifacts. Unrecoverable details
+   cannot remain authority. The `1/60` HDA-003 diagnostic names its exact reduction
+   association.
 
 10. **Research quarantine.** Candidate H-specific shared contract, CPU oracle, GPU
     conformance, solver spike, and backend belong in one removable private research
@@ -104,7 +125,8 @@ Consequences:
 - The first separately authorized slice can be reviewed and removed as one research
   crate: shared contract, CPU operators, exact integrated-volume compatibility,
   fixed-gap residual, tiny fixtures, and Jacobian verification, but no complete Newton
-  step, GPU, renderer, pigment, performer input, or visual claim.
+  step, factorization dependency, GPU, renderer, pigment, performer input, or visual
+  claim.
 - A complete CPU root solver is gated on residual/Jacobian review. GPU kernels are
   gated on independent oracle readiness. A GPU solver is gated on operator conformance
   and a separate architecture spike/review.
@@ -119,7 +141,8 @@ Consequences:
   renderer sampling receives a derived accepted-state texture rather than dictating
   solver layout.
 - Cross-backend agreement is evidence under named arithmetic and reduction contracts,
-  not a bitwise-equality assumption.
+  not a bitwise-equality assumption and not correctness proof without independent
+  anchors.
 - A failed attempt leaves the previous accepted state unchanged and remains visible as
   a reason-coded result. Rendering cannot conceal or repair it.
 - The CPU oracle may remain a development validation instrument only. It must not grow
@@ -159,6 +182,12 @@ Alternatives:
   semantics.
 - Select a GPU nonlinear solver in this ADR. Rejected because operator conformance and
   spike evidence do not yet exist.
+- Generate Rust and WGSL numerical kernels from one source. Rejected because it would
+  defeat the oracle's common-mode-error independence even if the shared semantics were
+  correct.
+- Accept unequal-area cells because an implementation can store per-cell areas.
+  Rejected because the approved discrete operators and proofs cover only one common
+  cell area; storage generality is not mathematical support.
 
 Reconsider when: independent review finds that the shared contract cannot represent
 the approved residual; the CPU oracle cannot produce reviewable evidence within its

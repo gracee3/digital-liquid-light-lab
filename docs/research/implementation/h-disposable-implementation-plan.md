@@ -18,9 +18,10 @@ semantics, and numerical gates.
 
 The planned outcome is one disposable, low-resolution Candidate H research backend
 for the existing native Linux desktop application. The research tools comprise a
-serial `f64` CPU oracle and a portable WGSL `f32` GPU path. They share semantics,
-fixtures, and diagnostics, but not arithmetic, storage layout, Jacobian construction,
-or nonlinear-solver internals.
+serial `f64` CPU oracle and a portable WGSL `f32` GPU path. They share only the
+declarative semantics listed in section 4.1. Their numerical implementations are
+separately authored and must not share or generate executable operator, residual, or
+reduction logic.
 
 This plan does not modify the continuum or discrete contract; select H for production;
 select a production solver; authorize Rust, WGSL, or manifest work; make a performance
@@ -165,7 +166,8 @@ The shared contract defines meanings, not memory layout. It is specified in
 - material parameters, fixed-within-step potentials, source events, prescribed gap
   history, quadrature controls, solver controls, and reduction-tree identifiers;
 - normalized diagnostics, raw and defect-corrected energy/work accounting, invariant
-  gates, test identity, and evidence provenance; and
+  gates, test identity, evidence provenance, and the mandatory tracked decision capsule
+  required before untracked raw evidence can support a gate or claim; and
 - explicit `AcceptedState` or reason-coded `FailedStep`, with no partially committed
   state.
 
@@ -187,13 +189,44 @@ CPU and GPU implementations must consume the same reviewed fixture and emit the 
 diagnostic vocabulary. Bitwise equality between `f64` and `f32` is neither required nor
 expected; each result records backend, precision, and reduction identity.
 
+#### Mandatory numerical-independence boundary
+
+The permissible shared layer is deliberately non-executable numerical metadata:
+
+- units, field names, and domain terminology;
+- run-card and evidence schemas;
+- grid dimensions, canonical cell/face indexing, orientation, and reduction-tree
+  descriptions;
+- plain data-transfer structures, canonical input traces, and fixture inputs; and
+- diagnostic names plus accepted/failed result schemas.
+
+The CPU and GPU paths **must not** call, include, generate, macro-expand, translate, or
+otherwise derive from one shared executable implementation of interpolation,
+gradients, divergence, coefficients, fluxes, quadrature, energy terms, Schedule R
+residuals, or reductions. A single Rust source translated to WGSL, a macro that emits
+both paths, and expected values produced by the routine under test are all prohibited.
+The two numerical paths are separately authored from the written discrete
+specification and receive a dependency/call-graph independence review before any GPU
+conformance claim.
+
+CPU/GPU agreement is only one observation. Where practical, each comparison also uses
+a third anchor whose expected value is independent of both implementations:
+hand-computable microgrids, analytic constant/rest states, conservation or paired-face
+cancellation identities, the independent continuum manufactured solution, or the
+HDA-003 integrated-continuity regressions. Every generated fixture records whether its
+expected value came from an analytic formula, a hand calculation, an independently
+reviewed generator, or another named source. Agreement without that provenance cannot
+establish correctness.
+
 ### 4.2 Deterministic CPU reference oracle
 
 The [oracle plan](h-reference-oracle-plan.md) selects a serial `f64` residual oracle
 with a project-owned damped-Newton root driver, dense finite-difference Jacobian, and
 partial-pivoting dense direct solve for its bounded small-grid envelope. The first
 slice stops at residual and Jacobian verification; a complete Newton solve belongs to
-the next package.
+the next package. WP1 and WP2 use a project-owned row-major dense array and add no
+linear-algebra dependency; `faer` is first eligible for review when WP3 actually needs
+factorization.
 
 The oracle is authoritative for semantic and algebraic comparison only within a named
 run card. It is not a performance backend, does not implement the shipped simulator,
@@ -311,8 +344,9 @@ It contains no complete Newton step, renderer or desktop change, GPU kernel, pig
 performer input, optics, or visual claim. Stopping before Newton separates “is the
 approved residual implemented?” from “can one particular nonlinear driver solve it?”
 and lets the entire slice be removed by deleting one research crate plus its one
-workspace-member entry. A complete damped Newton attempt starts only after independent
-review accepts the residual/Jacobian evidence.
+workspace-member entry. It also adds neither `faer` nor `nalgebra`, changes no manifest
+for factorization, and performs no linear solve. A complete damped Newton attempt
+starts only after independent review accepts the residual/Jacobian evidence.
 
 ## 8. Gates, risks, and non-authorizations
 
