@@ -50,24 +50,31 @@ failure semantics, and reproducible tests. The
 six bounded corrections, traced by the
 [correction record](research/numerics/h-discrete-audit-correction-record.md). The
 [targeted closure review](research/reviews/review-d-h-discrete-correction-closure.md)
-closed five findings and identified the remaining integrated-assembly correction. The edited
-[readiness review](research/numerics/h-discrete-readiness-review.md) now records:
-**HDA-003 corrected in integrated volume units; targeted closure verification pending.** The
+closed five findings and identified the remaining integrated-assembly correction. The
+final targeted [HDA-003 review](research/reviews/review-e-hda003-integrated-continuity-closure.md)
+closed that correction, so all six required corrections are closed. The edited
+[readiness review](research/numerics/h-discrete-readiness-review.md) remains the
+corrected specification authority. The
 monolithic AVF/discrete-gradient schedule remains only the corrected moving-gap
 reference; no implementation precision, GPU storage, solver library, performance, or
-production method is selected. Stage 2 closure and a bounded Stage 3 plan remain
-unauthorized until independent verification accepts the corrections.
+production method is selected. Stage 2 closure permits the bounded Stage 3
+[implementation plan](research/implementation/h-disposable-implementation-plan.md) and
+[ADR 0008](adr/0008-candidate-h-research-implementation-boundaries.md); neither
+authorizes implementation.
 
 ## 3 — Disposable low-resolution Candidate H backend
 
 Entry: the H discrete-invariant specification is independently accepted and a bounded
-implementation plan identifies every required diagnostic. Implement only a disposable low-resolution H
+implementation plan identifies every required diagnostic. The plan is complete and
+ready for independent architecture/numerics review; implementation still requires a
+separate explicit authorization. Once authorized, implement only a disposable low-resolution H
 research prototype behind `SimulationBackend`. Rendering consumes representations and
 never input events or simulation mutation. Keep evolving fields GPU-resident; readbacks
 require explicit diagnostic/export rationale. Design and validate one named GPU first.
-The corrected discrete specification has not yet satisfied the independent-acceptance
-entry condition; the bounded implementation plan and separate authorization remain
-outstanding.
+[The work-package gates](research/implementation/h-work-packages-and-gates.md) keep the
+CPU oracle, GPU conformance, solver spike, desktop diagnostics, and numerical evaluation
+separate. Planning completion does not satisfy the separate implementation-authorization
+entry condition.
 
 Exit: complete raw evidence packages for the accepted traces. Shader compilation,
 mock execution, frame presentation, or attractive output alone is not solver evidence

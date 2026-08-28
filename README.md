@@ -63,12 +63,17 @@ research backend. The discrete packet now fixes its
 [independent numerical audit](docs/research/reviews/review-c-h-discrete-numerics.md)
 required six bounded corrections. The targeted
 [closure review](docs/research/reviews/review-d-h-discrete-correction-closure.md) closed
-five and identified one remaining integrated-assembly correction. The corrected
+five and identified one remaining integrated-assembly correction. The final targeted
+[HDA-003 review](docs/research/reviews/review-e-hda003-integrated-continuity-closure.md)
+closed that correction and confirmed that all required discrete-specification
+corrections are closed. The corrected
 [readiness review](docs/research/numerics/h-discrete-readiness-review.md) and
-[correction record](docs/research/numerics/h-discrete-audit-correction-record.md) now
-state: **HDA-003 corrected in integrated volume units; targeted closure verification
-pending.**
-No disposable implementation plan is authorized by this correction branch. The H/M
+[correction record](docs/research/numerics/h-discrete-audit-correction-record.md) are
+now followed by the bounded
+[disposable implementation plan](docs/research/implementation/h-disposable-implementation-plan.md)
+and its research-boundary [ADR 0008](docs/adr/0008-candidate-h-research-implementation-boundaries.md).
+This records authorization to plan and review the disposable backend; it does **not**
+authorize implementation. The H/M
 comparison protocol remains deferred while M is not continuum-ready; production
 implementation remains frozen pending later numerical, optical/performer, and
 production-ADR gates.
@@ -80,6 +85,8 @@ Canonical planning: [pre-planning dossier](digital-liquid-light-preplanning-doss
 [H continuum audit](docs/research/mathematics/review-h-continuum-readiness.md),
 [H research gate](docs/research/h-first-research-backend-gate.md),
 [H discrete readiness](docs/research/numerics/h-discrete-readiness-review.md),
+[H disposable implementation plan](docs/research/implementation/h-disposable-implementation-plan.md),
+[H implementation-boundary ADR](docs/adr/0008-candidate-h-research-implementation-boundaries.md),
 [solver bake-off brief](docs/research/solver-bakeoff-brief.md),
 [continuum mathematics](docs/research/mathematics/common-continuum-contract.md),
 [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), and
