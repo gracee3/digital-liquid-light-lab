@@ -43,18 +43,29 @@ Editable configuration defaults to `assets/`. Override it with `LIQUID_LIGHT_ASS
 The intended hardware direction is one desktop GPU with portable `wgpu` limits. No
 solver or performance result exists yet. [ADR 0006](docs/adr/0006-closed-saturated-thin-gap-cell.md)
 selects a closed, saturated, two-liquid, variable-gap apparatus for the first research
-backend; it does not select the solver family. The bounded continuum work now consists
-of a [common contract](docs/research/mathematics/common-continuum-contract.md),
+backend; it does not select the solver family. The bounded continuum work consists of a
+[common contract](docs/research/mathematics/common-continuum-contract.md),
 [Candidate H](docs/research/mathematics/candidate-h-continuum-spec.md),
-[Candidate M](docs/research/mathematics/candidate-m-continuum-spec.md), and a
-[specialist checklist](docs/research/mathematics/mathematical-review-checklist.md).
-H is conditionally specified; M retains an explicit depth-averaging blocker. Production
-solver implementation and the discrete-invariant task remain frozen until the stated
-continuum prerequisites are resolved.
+[Candidate M](docs/research/mathematics/candidate-m-continuum-spec.md), a
+[specialist checklist](docs/research/mathematics/mathematical-review-checklist.md), and
+the independent [H readiness audit](docs/research/mathematics/review-h-continuum-readiness.md).
+The audit records H1: H may proceed to a discrete-invariant specification under its
+narrowed formal work and smooth shallow/slow gap claims. M retains an explicit
+depth-averaging blocker.
+
+[ADR 0007](docs/adr/0007-sequence-candidate-h-research-backend.md) and the
+[H-first gate](docs/research/h-first-research-backend-gate.md) sequence a disposable H
+research backend only after that discrete specification and its acceptance logic exist.
+They do not select H for production. The H/M comparison protocol is deferred while M is
+not continuum-ready; production implementation remains frozen pending later numerical,
+optical/performer, and production-ADR gates.
 
 Canonical planning: [pre-planning dossier](digital-liquid-light-preplanning-dossier.md),
 [cross-review synthesis](docs/research/cross-review-synthesis.md),
 [apparatus ADR](docs/adr/0006-closed-saturated-thin-gap-cell.md),
+[H sequencing ADR](docs/adr/0007-sequence-candidate-h-research-backend.md),
+[H continuum audit](docs/research/mathematics/review-h-continuum-readiness.md),
+[H research gate](docs/research/h-first-research-backend-gate.md),
 [solver bake-off brief](docs/research/solver-bakeoff-brief.md),
 [continuum mathematics](docs/research/mathematics/common-continuum-contract.md),
 [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), and
