@@ -17,6 +17,7 @@ publish = false
 
 [workspace.dependencies]
 bytemuck = { version = "=1.25.2", features = ["derive"] }
+faer = { version = "=0.24.4", default-features = false, features = ["std", "linalg"] }
 naga = { version = "=30.0.1", features = ["wgsl-in"] }
 pollster = "=1.0.1"
 serde = { version = "=1.0.229", features = ["derive"] }
