@@ -1,7 +1,7 @@
 contract = "h-wp3-canonical-suite-v1"
-calibration_card_sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
-calibration_evidence_sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
-source_commit = "review-j-correction-pre-freeze"
+calibration_card_sha256 = "1a6302b1404f0a0b61efdb236d865db6fa5986a57ece4e55d185b0b2ed76cb57"
+calibration_evidence_sha256 = "639c128d29a122958b9994a1faaa47d2fa9660eb8093d921408f15379b7b6488"
+source_commit = "adeaf2191ded1087248701fd935fb730bed79a96"
 
 [[scenarios]]
 run_id = "wp3-canonical-two-cell-constant-hold-v1"

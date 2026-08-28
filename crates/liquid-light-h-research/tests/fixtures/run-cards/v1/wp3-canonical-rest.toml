@@ -4,7 +4,7 @@ run_id = "wp3-canonical-rest-v1"
 [provenance]
 test_id = "wp3-canonical-rest"
 generator = "project-fixture-v1"
-source_commit = "c153f86"
+source_commit = "adeaf2191ded1087248701fd935fb730bed79a96"
 [grid]
 nx = 1
 ny = 1
@@ -74,12 +74,12 @@ gauge = "cell-area-left-to-right-v1"
 [failure]
 policy = "reject-no-repair-v1"
 [solver]
-calibration_id = "wp3-calibration-rest-v1"
+calibration_id = "wp3-calibration-two-cell-relaxation-v1"
 calibration_tolerance_levels = [1e-6, 1e-8, 1e-10, 1e-12]
 calibration_time_step_levels = [0.05, 0.1]
 calibration_grid_probe = "two-cell-gradient-energy-v1"
-calibration_card_sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
-calibration_evidence_sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+calibration_card_sha256 = "1a6302b1404f0a0b61efdb236d865db6fa5986a57ece4e55d185b0b2ed76cb57"
+calibration_evidence_sha256 = "639c128d29a122958b9994a1faaa47d2fa9660eb8093d921408f15379b7b6488"
 linear_contract = "h-dense-linear-result-v1"
 linear_library = "faer"
 linear_version = "0.24.4"

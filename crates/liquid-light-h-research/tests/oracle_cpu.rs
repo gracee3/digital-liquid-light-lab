@@ -114,13 +114,19 @@ fn committed_canonical_rest_card_binds_the_calibration_identity() {
         "fixtures/run-cards/v1/wp3-canonical-rest.toml"
     ))
     .unwrap();
-    assert_eq!(card.card().solver.calibration_id, "wp3-calibration-rest-v1");
+    assert_eq!(
+        card.card().solver.calibration_id,
+        "wp3-calibration-two-cell-relaxation-v1"
+    );
     assert_eq!(card.card().solver.linear_library, "faer");
     assert_eq!(card.card().solver.linear_features, ["std", "linalg"]);
     let mut sink = MemoryEvidenceSink::default();
     let result = solve_fixed_gap_card(&card, &mut sink);
     assert_eq!(result.disposition, OracleDisposition::Accepted);
-    assert_eq!(result.calibration_id, "wp3-calibration-rest-v1");
+    assert_eq!(
+        result.calibration_id,
+        "wp3-calibration-two-cell-relaxation-v1"
+    );
 }
 
 #[test]
