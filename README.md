@@ -77,6 +77,11 @@ eight bounded plan corrections. Their
 [correction record](docs/research/implementation/h-plan-audit-correction-record.md)
 maps the incorporated text while retaining the review's independent authorship.
 
+Candidate H CPU residual/Jacobian slice implemented; independent implementation review
+pending. The slice is a serial `f64` research instrument for WP1/WP2 only; it is not a
+solver, accepted-state generator, GPU backend, benchmark, or production selection. See
+the [implementation record](docs/research/implementation/h-cpu-residual-jacobian-slice.md).
+
 **Review F bounded corrections incorporated; targeted closure verification pending.**
 The project is still not authorized for Candidate H implementation, dependency
 additions, Newton solving, GPU work, renderer migration, numerical or performance

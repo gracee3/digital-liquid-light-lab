@@ -1,5 +1,18 @@
 //! Disposable, serial `f64` Candidate H research residual/Jacobian slice.
 #![forbid(unsafe_code)]
+// The compact disposable research API preserves equation-shaped signatures and exact
+// representability comparisons. Its implementation record documents all failure modes.
+#![allow(
+    clippy::cast_precision_loss,
+    clippy::float_cmp,
+    clippy::if_not_else,
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    clippy::must_use_candidate,
+    clippy::needless_range_loop,
+    clippy::too_many_arguments,
+    clippy::too_many_lines
+)]
 
 pub mod contract;
 pub mod jacobian_cpu;

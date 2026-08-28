@@ -64,6 +64,11 @@ authorizes implementation.
 
 ## 3 — Disposable low-resolution Candidate H backend
 
+Candidate H CPU residual/Jacobian slice implemented; independent implementation review
+pending. This completes only WP1/WP2's fixed-gap residual, standalone HDA-003 assembly,
+and dense finite-difference Jacobian boundary; WP3 and every later package remain
+deferred.
+
 Entry: the H discrete-invariant specification is independently accepted and a bounded
 implementation plan identifies every required diagnostic. The plan is complete and
 received independent [Review F](research/reviews/review-f-h-disposable-implementation-plan.md).
