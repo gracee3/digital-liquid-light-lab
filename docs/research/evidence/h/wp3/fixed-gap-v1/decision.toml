@@ -1,0 +1,45 @@
+schema = "dlll.h-evidence-decision.v1"
+gate = "wp3-fixed-gap"
+source_sha = "b3146140e9b264e47e060b5be657735cc0e4f34e"
+disposition = "pending-independent-review"
+review_authority = "fresh-one-file-wp3-review-required"
+calibration_card = "wp3-calibration-rest-v1"
+canonical_card = "wp3-canonical-rest-v1"
+gpu_evaluated = false
+benchmark_claim = false
+
+[canonical_result]
+outcome = "accepted"
+checkpoint_atomic = true
+deterministic_replay = true
+dense_envelope = "nx<=16,ny<=16,N<=256"
+condition_provenance = "not-computed"
+parallelism = "faer-Par-Seq"
+
+[validation]
+focused_parallel = "pass"
+focused_serial = "pass"
+workspace_all_targets = "pass"
+clippy_warnings_denied = "pass"
+documentation_tests = "pass"
+just_validate = "pass"
+
+[[artifacts]]
+path = "crates/liquid-light-h-research/tests/fixtures/run-cards/v1/wp3-canonical-rest.toml"
+sha256 = "afded39266ba5b8b34f296d2a09d457ccb7aee24967fabe386271d2d4356caf7"
+[[artifacts]]
+path = "crates/liquid-light-h-research/src/linear_cpu.rs"
+sha256 = "9dcda7ba0bdc8676ea3dc65c97f4494658eaf5669f797773ef7d7762d4ca7f4a"
+[[artifacts]]
+path = "crates/liquid-light-h-research/src/newton_cpu.rs"
+sha256 = "d4c1c06f0caaf4e0db87416ac9935c54f320692a3304ef6048f227ba1f95c155"
+[[artifacts]]
+path = "crates/liquid-light-h-research/src/oracle_cpu.rs"
+sha256 = "3188215523646e2ef0d9a80f63169a87d884c580ef881168f7f594aa28c51d10"
+[[artifacts]]
+path = "Cargo.lock"
+sha256 = "4ffc4714e836ae4ce56c81c9e449696f0a661b1e6298d3f9ebd139efa7ade143"
+[[raw_artifacts]]
+path = "target/h-research/evidence/wp3-fixed-gap/b314614/canonical-test.log"
+sha256 = "e9c2bd57b700e2346f7850b530afba81f746e85ffac707aeac10b5efd991bffc"
+tracked = false
