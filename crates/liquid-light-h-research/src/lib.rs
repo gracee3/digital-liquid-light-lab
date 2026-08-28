@@ -16,7 +16,10 @@
     clippy::too_many_lines
 )]
 
+pub mod calibration_cpu;
+pub mod canonical_cpu;
 pub mod contract;
+pub mod evidence_cpu;
 pub mod jacobian_cpu;
 pub mod linear_cpu;
 pub mod newton_cpu;

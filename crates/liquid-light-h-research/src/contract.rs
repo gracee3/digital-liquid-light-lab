@@ -187,7 +187,7 @@ impl Grid {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct RunCard {
     pub schema: String,
@@ -205,13 +205,13 @@ pub struct RunCard {
     pub solver: SolverCard,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Identity {
     pub run_id: String,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProvenanceCard {
     pub test_id: String,
@@ -219,7 +219,7 @@ pub struct ProvenanceCard {
     pub source_commit: String,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct StepCard {
     pub dt: f64,
@@ -230,13 +230,13 @@ pub struct StepCard {
     pub nondependent_order: Vec<usize>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct StateCard {
     pub q1_old: Vec<f64>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InputsCard {
     pub potential: Vec<f64>,
@@ -252,14 +252,14 @@ pub struct InputsCard {
     pub enforce_phase_bounds: bool,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ScalesCard {
     pub unknown: Vec<f64>,
     pub residual: Vec<f64>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct FdColumnCard {
     pub semantic_id: String,
@@ -271,44 +271,63 @@ pub struct FdColumnCard {
     pub sensitivity_limit: f64,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct FiniteDifferenceCard {
     pub contract: String,
     pub columns: Vec<FdColumnCard>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ReductionCard {
     pub continuity: String,
     pub gauge: String,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct FailureCard {
     pub policy: String,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SolverCard {
     pub calibration_id: String,
+    pub calibration_tolerance_levels: Vec<f64>,
+    pub calibration_time_step_levels: Vec<f64>,
+    pub calibration_grid_probe: String,
+    pub calibration_card_sha256: String,
+    pub calibration_evidence_sha256: String,
+    pub linear_contract: String,
+    pub linear_library: String,
+    pub linear_version: String,
+    pub linear_features: Vec<String>,
+    pub linear_parallelism: String,
+    pub required_diagnostics: Vec<String>,
+    pub condition_policy: String,
+    pub initial_guess_policy: String,
+    pub retry_policy: String,
+    pub solver_evidence: String,
     pub maximum_iterations: usize,
     pub maximum_line_search_trials: usize,
     pub armijo_c: f64,
     pub residual_tolerances: Vec<f64>,
+    pub residual_relative_tolerances: Vec<f64>,
     pub update_tolerances: Vec<f64>,
+    pub update_relative_tolerances: Vec<f64>,
     pub stagnation_window: usize,
     pub minimum_relative_merit_reduction: f64,
     pub minimum_pivot_abs: f64,
     pub minimum_pivot_ratio: f64,
     pub maximum_backward_error: f64,
+    pub maximum_factor_residual: f64,
     pub maximum_energy_increase: f64,
+    pub maximum_energy_budget_defect: f64,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GridCard {
     pub nx: usize,
@@ -323,7 +342,7 @@ pub struct GridCard {
     pub y_edges: Option<Vec<f64>>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct EvidenceCard {
     pub root: String,
@@ -457,11 +476,47 @@ impl RunCard {
             ));
         }
         if card.solver.calibration_id.is_empty()
+            || card.solver.calibration_tolerance_levels.len() < 3
+            || card.solver.calibration_time_step_levels.len() < 2
+            || card
+                .solver
+                .calibration_tolerance_levels
+                .windows(2)
+                .any(|pair| pair[1] >= pair[0])
+            || card
+                .solver
+                .calibration_time_step_levels
+                .windows(2)
+                .any(|pair| pair[1] <= pair[0])
+            || card.solver.calibration_grid_probe != "two-cell-gradient-energy-v1"
+            || !hash_or_calibration_placeholder(&card.solver.calibration_card_sha256)
+            || !hash_or_calibration_placeholder(&card.solver.calibration_evidence_sha256)
+            || card.solver.linear_contract != "h-dense-linear-result-v1"
+            || card.solver.linear_library != "faer"
+            || card.solver.linear_version != "0.24.4"
+            || card.solver.linear_features != ["std", "linalg"]
+            || card.solver.linear_parallelism != "faer-Par-Seq"
+            || card.solver.required_diagnostics
+                != [
+                    "permutation-and-factor-reconstruction",
+                    "pivot-ratio-heuristic",
+                    "element-growth-heuristic",
+                    "recomputed-residual",
+                    "normalized-backward-error",
+                ]
+            || card.solver.condition_policy != "not-required-record-not-computed-v1"
+            || card.solver.initial_guess_policy
+                != "old-q-plus-admitted-source-old-constitutive-mean-zero-pressure-v1"
+            || card.solver.retry_policy != "new-card-or-recorded-dt-reduction-only-v1"
+            || card.solver.solver_evidence != "h-newton-evidence-v1"
             || card.solver.maximum_iterations == 0
+            || card.solver.maximum_iterations > 50
             || card.solver.maximum_line_search_trials == 0
             || card.solver.stagnation_window == 0
             || card.solver.residual_tolerances.len() != 4
+            || card.solver.residual_relative_tolerances.len() != 4
             || card.solver.update_tolerances.len() != 4
+            || card.solver.update_relative_tolerances.len() != 4
             || !card.solver.armijo_c.is_finite()
             || card.solver.armijo_c <= 0.0
             || card.solver.armijo_c >= 1.0
@@ -469,14 +524,20 @@ impl RunCard {
                 .solver
                 .residual_tolerances
                 .iter()
+                .chain(&card.solver.calibration_tolerance_levels)
+                .chain(&card.solver.calibration_time_step_levels)
+                .chain(&card.solver.residual_relative_tolerances)
                 .chain(&card.solver.update_tolerances)
-                .any(|v| !v.is_finite() || *v < 0.0)
+                .chain(&card.solver.update_relative_tolerances)
+                .any(|v| !v.is_finite() || *v <= 0.0)
             || [
                 card.solver.minimum_relative_merit_reduction,
                 card.solver.minimum_pivot_abs,
                 card.solver.minimum_pivot_ratio,
                 card.solver.maximum_backward_error,
+                card.solver.maximum_factor_residual,
                 card.solver.maximum_energy_increase,
+                card.solver.maximum_energy_budget_defect,
             ]
             .iter()
             .any(|v| !v.is_finite() || *v < 0.0)
@@ -526,6 +587,11 @@ impl RunCard {
             endpoint_gap,
         })
     }
+}
+
+fn hash_or_calibration_placeholder(value: &str) -> bool {
+    value == "calibration-self"
+        || (value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

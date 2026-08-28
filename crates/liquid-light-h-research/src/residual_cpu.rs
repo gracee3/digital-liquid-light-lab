@@ -81,6 +81,11 @@ pub struct ResidualEvaluation {
     pub total_flux: Vec<f64>,
     pub diffusive_flux: Vec<f64>,
     pub phase_flux: Vec<f64>,
+    pub permeability_face: Vec<f64>,
+    pub mobility_face: Vec<f64>,
+    pub face_phase: Vec<f64>,
+    pub pressure_gradient: Vec<f64>,
+    pub chemical_gradient: Vec<f64>,
     pub integrated_face_volume: Vec<f64>,
     pub evidence_authority: &'static str,
 }
@@ -410,6 +415,11 @@ pub fn evaluate_schedule_r(
         total_flux,
         diffusive_flux,
         phase_flux,
+        permeability_face: k_face,
+        mobility_face: beta_face,
+        face_phase: face_phi,
+        pressure_gradient: gp,
+        chemical_gradient: gm,
         integrated_face_volume: integrated,
         evidence_authority: if step.connected_card {
             "resolved-run-card-authoritative"

@@ -1,0 +1,134 @@
+schema = "dlll.h-run-card.v1"
+[identity]
+run_id = "wp3-calibration-two-cell-relaxation-v1"
+[provenance]
+test_id = "wp3-calibration-two-cell-relaxation"
+generator = "project-fixture-v1"
+source_commit = "review-j-correction-pre-freeze"
+[grid]
+nx = 2
+ny = 1
+hx = 0.5
+hy = 0.25
+[step]
+dt = 0.1
+b_old = [1.0, 1.0]
+b_next = [1.0, 1.0]
+delta_v = [0.0, -0.0]
+dependent_cell = 1
+nondependent_order = [0]
+[state]
+q1_old = [0.4, 0.6]
+[inputs]
+potential = [0.0, 0.0]
+force = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+source = [0.0, 0.0]
+eta0 = 1.0
+eta1 = 2.0
+mobility = 0.4
+c_gamma = 1.2
+ell = 0.3
+delta_rho = 0.0
+rho0 = 1.0
+enforce_phase_bounds = true
+[scales]
+unknown = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+residual = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+[finite_difference]
+contract = "h-fd-jacobian-v1"
+[[finite_difference.columns]]
+semantic_id = "q1-next-0"
+absolute = 1e-5
+relative = 1e-5
+ulps = 8
+multipliers = [1.0, 0.5]
+cancellation_limit = 0.0
+sensitivity_limit = 1.0
+[[finite_difference.columns]]
+semantic_id = "q1-next-1"
+absolute = 1e-5
+relative = 1e-5
+ulps = 8
+multipliers = [1.0, 0.5]
+cancellation_limit = 0.0
+sensitivity_limit = 1.0
+[[finite_difference.columns]]
+semantic_id = "mu-bar-q-0"
+absolute = 1e-5
+relative = 1e-5
+ulps = 8
+multipliers = [1.0, 0.5]
+cancellation_limit = 0.0
+sensitivity_limit = 1.0
+[[finite_difference.columns]]
+semantic_id = "mu-bar-q-1"
+absolute = 1e-5
+relative = 1e-5
+ulps = 8
+multipliers = [1.0, 0.5]
+cancellation_limit = 0.0
+sensitivity_limit = 1.0
+[[finite_difference.columns]]
+semantic_id = "pressure-0"
+absolute = 1e-5
+relative = 1e-5
+ulps = 8
+multipliers = [1.0, 0.5]
+cancellation_limit = 0.0
+sensitivity_limit = 1.0
+[[finite_difference.columns]]
+semantic_id = "pressure-1"
+absolute = 1e-5
+relative = 1e-5
+ulps = 8
+multipliers = [1.0, 0.5]
+cancellation_limit = 0.0
+sensitivity_limit = 1.0
+[[finite_difference.columns]]
+semantic_id = "lambda-p"
+absolute = 1e-5
+relative = 1e-5
+ulps = 8
+multipliers = [1.0, 0.5]
+cancellation_limit = 0.0
+sensitivity_limit = 1.0
+[reduction]
+continuity = "dependent-last-integrated-face-v1"
+gauge = "cell-area-left-to-right-v1"
+[failure]
+policy = "reject-no-repair-v1"
+[solver]
+calibration_id = "wp3-calibration-two-cell-relaxation-v1"
+calibration_tolerance_levels = [1e-6, 1e-8, 1e-10, 1e-12]
+calibration_time_step_levels = [0.05, 0.1]
+calibration_grid_probe = "two-cell-gradient-energy-v1"
+calibration_card_sha256 = "calibration-self"
+calibration_evidence_sha256 = "calibration-self"
+linear_contract = "h-dense-linear-result-v1"
+linear_library = "faer"
+linear_version = "0.24.4"
+linear_features = ["std", "linalg"]
+linear_parallelism = "faer-Par-Seq"
+required_diagnostics = ["permutation-and-factor-reconstruction", "pivot-ratio-heuristic", "element-growth-heuristic", "recomputed-residual", "normalized-backward-error"]
+condition_policy = "not-required-record-not-computed-v1"
+initial_guess_policy = "old-q-plus-admitted-source-old-constitutive-mean-zero-pressure-v1"
+retry_policy = "new-card-or-recorded-dt-reduction-only-v1"
+solver_evidence = "h-newton-evidence-v1"
+maximum_iterations = 20
+maximum_line_search_trials = 12
+armijo_c = 1e-4
+residual_tolerances = [1e-10, 1e-10, 1e-10, 1e-10]
+residual_relative_tolerances = [1e-10, 1e-10, 1e-10, 1e-10]
+update_tolerances = [1e-10, 1e-10, 1e-10, 1e-10]
+update_relative_tolerances = [1e-10, 1e-10, 1e-10, 1e-10]
+stagnation_window = 4
+minimum_relative_merit_reduction = 1e-12
+minimum_pivot_abs = 1e-14
+minimum_pivot_ratio = 1e-14
+maximum_backward_error = 1e-12
+maximum_factor_residual = 1e-11
+maximum_energy_increase = 1e-10
+maximum_energy_budget_defect = 1e-8
+[evidence]
+root = "target/h-research/evidence"
+format = "h-evidence-json-v1"

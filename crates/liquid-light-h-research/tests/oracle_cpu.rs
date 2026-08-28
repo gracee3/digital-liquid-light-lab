@@ -1,48 +1,89 @@
-use liquid_light_h_research::RunCard;
+use liquid_light_h_research::calibration_cpu::run_calibration_study;
+use liquid_light_h_research::canonical_cpu::generate_canonical_suite;
+use liquid_light_h_research::newton_cpu::NewtonResult;
 use liquid_light_h_research::oracle_cpu::{
-    OracleDisposition, enforce_dense_envelope, solve_fixed_gap_card,
+    FixedGapCheckpoint, FixedGapEvidenceSink, MemoryEvidenceSink, OracleDisposition,
+    enforce_dense_envelope, solve_fixed_gap_card,
 };
+use liquid_light_h_research::residual_cpu::{
+    Unknowns, evaluate_schedule_r, prepare_fixed_gap_step_from_card,
+};
+use liquid_light_h_research::{ResearchError, RunCard};
 
 fn card() -> liquid_light_h_research::ResolvedRunCard {
     RunCard::parse_and_validate(include_bytes!("fixtures/run-cards/v1/tiny-fixed.toml")).unwrap()
 }
 
 #[test]
-fn rest_and_nontrivial_initial_guesses_accept_atomically_and_replay() {
+fn card_owned_initial_guess_accepts_atomically_and_replays() {
     let card = card();
-    let rest = solve_fixed_gap_card(&card, &[0.5, 0.0, 0.0, 0.0]).unwrap();
-    assert_eq!(rest.disposition, OracleDisposition::Accepted);
-    let a = solve_fixed_gap_card(&card, &[0.4, 0.2, 0.3, 0.1]).unwrap();
-    let b = solve_fixed_gap_card(&card, &[0.4, 0.2, 0.3, 0.1]).unwrap();
-    assert_eq!(a.disposition, OracleDisposition::Accepted);
+    let mut first_sink = MemoryEvidenceSink::default();
+    let mut second_sink = MemoryEvidenceSink::default();
+    let first = solve_fixed_gap_card(&card, &mut first_sink);
+    let second = solve_fixed_gap_card(&card, &mut second_sink);
+    assert_eq!(first.disposition, OracleDisposition::Accepted);
+    assert_eq!(first_sink.writes, 1);
     assert_eq!(
-        a.checkpoint.as_ref().unwrap().accepted_q1,
-        b.checkpoint.as_ref().unwrap().accepted_q1
+        first.checkpoint.as_ref().unwrap().accepted_q1,
+        second.checkpoint.as_ref().unwrap().accepted_q1
     );
-    let checkpoint = a.checkpoint.unwrap();
-    assert!((checkpoint.accepted_q1[0] - 0.5).abs() < 1e-10);
-    assert!((checkpoint.accepted_inventory - checkpoint.expected_inventory).abs() < 1e-12);
-    assert!(
-        checkpoint.accepted_energy
-            <= checkpoint.old_energy + card.card().solver.maximum_energy_increase
+    assert_eq!(
+        first.newton.as_ref().unwrap().iterations.len(),
+        second.newton.as_ref().unwrap().iterations.len()
     );
-    assert!(checkpoint.gauge_residual.abs() <= 1e-10);
+    let checkpoint = first.checkpoint.unwrap();
+    assert!(checkpoint.diagnostics.phase1_inventory_error_signed.abs() < 1e-12);
+    assert!(checkpoint.diagnostics.phase0_inventory_error_signed.abs() < 1e-12);
+    assert!(checkpoint.diagnostics.boundary_flux_positive_zero);
+    assert!(checkpoint.diagnostics.shared_face_cancellation_exact);
+    assert_eq!(
+        checkpoint
+            .diagnostics
+            .fixed_gap_chain_defect_signed
+            .to_bits(),
+        0.0_f64.to_bits()
+    );
+    assert_eq!(
+        checkpoint.diagnostics.energy_budget_signed.to_bits(),
+        0.0_f64.to_bits()
+    );
+    assert_eq!(checkpoint.gauge_residual.to_bits(), 0.0_f64.to_bits());
+}
+
+struct FailingSink;
+
+impl FixedGapEvidenceSink for FailingSink {
+    fn persist_candidate(
+        &mut self,
+        _card: &liquid_light_h_research::ResolvedRunCard,
+        _checkpoint: &FixedGapCheckpoint,
+        _newton: &NewtonResult,
+    ) -> Result<String, ResearchError> {
+        Err(ResearchError::new(
+            "test-evidence-write-failed-v1",
+            "intentional sink rejection",
+        ))
+    }
 }
 
 #[test]
-fn failure_keeps_checkpoint_absent_and_old_card_state_unchanged() {
-    let bytes =
-        std::str::from_utf8(include_bytes!("fixtures/run-cards/v1/tiny-fixed.toml")).unwrap();
-    let limited = bytes.replace("maximum_iterations = 12", "maximum_iterations = 1");
-    let card = RunCard::parse_and_validate(limited.as_bytes()).unwrap();
-    let result = solve_fixed_gap_card(&card, &[0.01, 10.0, 5.0, 2.0]).unwrap();
-    assert_ne!(result.disposition, OracleDisposition::Accepted);
+fn evidence_failure_rejects_before_checkpoint_and_preserves_old_state_identity() {
+    let card = card();
+    let old = card.card().state.q1_old.clone();
+    let result = solve_fixed_gap_card(&card, &mut FailingSink);
+    assert_eq!(result.disposition, OracleDisposition::EvidenceWriteFailure);
     assert!(result.checkpoint.is_none());
-    assert_eq!(card.card().state.q1_old, [0.5]);
+    assert!(result.old_state_unchanged);
+    assert_eq!(result.old_state.as_ref().unwrap().q1, old);
+    assert_eq!(card.card().state.q1_old, old);
+    assert_eq!(
+        result.failure_code.as_deref(),
+        Some("test-evidence-write-failed-v1")
+    );
 }
 
 #[test]
-fn solved_envelope_rejects_before_allocation() {
+fn solved_envelope_and_iteration_schema_caps_reject_before_solve() {
     assert!(enforce_dense_envelope(16, 16).is_ok());
     assert_eq!(
         enforce_dense_envelope(17, 1).unwrap_err().reason,
@@ -56,19 +97,128 @@ fn solved_envelope_rejects_before_allocation() {
         enforce_dense_envelope(usize::MAX, 2).unwrap_err().reason,
         "dense-envelope-rejected-v1"
     );
+    let text = std::str::from_utf8(include_bytes!("fixtures/run-cards/v1/tiny-fixed.toml"))
+        .unwrap()
+        .replace("maximum_iterations = 12", "maximum_iterations = 51");
+    assert_eq!(
+        RunCard::parse_and_validate(text.as_bytes())
+            .unwrap_err()
+            .reason,
+        "invalid-solver-control-v1"
+    );
 }
 
 #[test]
-fn committed_canonical_rest_card_accepts_with_frozen_calibration() {
+fn committed_canonical_rest_card_binds_the_calibration_identity() {
     let card = RunCard::parse_and_validate(include_bytes!(
         "fixtures/run-cards/v1/wp3-canonical-rest.toml"
     ))
     .unwrap();
-    assert_eq!(
-        card.card().solver.calibration_id,
-        "tiny-fixed-calibration-v1"
-    );
-    let result = solve_fixed_gap_card(&card, &[0.4, 0.2, 0.3, 0.1]).unwrap();
+    assert_eq!(card.card().solver.calibration_id, "wp3-calibration-rest-v1");
+    assert_eq!(card.card().solver.linear_library, "faer");
+    assert_eq!(card.card().solver.linear_features, ["std", "linalg"]);
+    let mut sink = MemoryEvidenceSink::default();
+    let result = solve_fixed_gap_card(&card, &mut sink);
     assert_eq!(result.disposition, OracleDisposition::Accepted);
-    assert_eq!(result.calibration_id, "tiny-fixed-calibration-v1");
+    assert_eq!(result.calibration_id, "wp3-calibration-rest-v1");
+}
+
+#[test]
+fn two_cell_relaxation_calibration_is_nontrivial_and_admissible() {
+    let card = RunCard::parse_and_validate(include_bytes!(
+        "fixtures/run-cards/v1/wp3-calibration-two-cell-relaxation.toml"
+    ))
+    .unwrap();
+    let mut sink = MemoryEvidenceSink::default();
+    let result = solve_fixed_gap_card(&card, &mut sink);
+    assert_eq!(
+        result.disposition,
+        OracleDisposition::Accepted,
+        "{result:?}"
+    );
+    let checkpoint = result.checkpoint.unwrap();
+    assert_ne!(checkpoint.accepted_q1, card.card().state.q1_old);
+    assert!(checkpoint.accepted_energy < checkpoint.old_state.energy);
+    assert!(checkpoint.diagnostics.darcy_dissipation >= 0.0);
+    assert!(checkpoint.diagnostics.phase_dissipation > 0.0);
+    assert!(checkpoint.diagnostics.energy_budget_signed.abs() < 1e-8);
+}
+
+#[test]
+fn nested_tolerance_plateau_is_below_independent_time_and_grid_changes() {
+    let card = RunCard::parse_and_validate(include_bytes!(
+        "fixtures/run-cards/v1/wp3-calibration-two-cell-relaxation.toml"
+    ))
+    .unwrap();
+    let study = run_calibration_study(&card).unwrap();
+    assert_eq!(study.tolerance_levels.len(), 4);
+    assert_eq!(study.time_step_probes.len(), 2);
+    assert!(study.plateau_below_independent_changes, "{study:?}");
+    assert!(study.plateau_state_inf < study.time_step_separation_inf);
+    assert!(study.plateau_state_inf < study.grid_energy_separation_abs);
+}
+
+#[test]
+fn canonical_suite_covers_multicell_phase0_source_relaxation_and_gauge() {
+    let calibration = RunCard::parse_and_validate(include_bytes!(
+        "fixtures/run-cards/v1/wp3-calibration-two-cell-relaxation.toml"
+    ))
+    .unwrap();
+    let generated = generate_canonical_suite(
+        &calibration,
+        include_bytes!("fixtures/run-cards/v1/wp3-canonical-suite.toml"),
+    )
+    .unwrap();
+    assert_eq!(generated.len(), 5);
+    let mut accepted = Vec::new();
+    for item in &generated {
+        let mut sink = MemoryEvidenceSink::default();
+        let result = solve_fixed_gap_card(&item.resolved, &mut sink);
+        assert_eq!(
+            result.disposition,
+            OracleDisposition::Accepted,
+            "{}: {result:?}",
+            item.resolved.card().identity.run_id
+        );
+        let checkpoint = result.checkpoint.unwrap();
+        assert!(checkpoint.diagnostics.boundary_flux_positive_zero);
+        assert!(checkpoint.diagnostics.shared_face_cancellation_exact);
+        assert!(checkpoint.diagnostics.phase1_inventory_error_signed.abs() < 1e-8);
+        assert!(checkpoint.diagnostics.phase0_inventory_error_signed.abs() < 1e-8);
+        accepted.push(checkpoint);
+    }
+    assert_eq!(accepted[0].accepted_q1, [0.5, 0.5]);
+    assert_eq!(accepted[1].accepted_q1, [0.0, 0.0]);
+    assert!(accepted[2].accepted_energy < accepted[2].old_state.energy);
+    assert_ne!(accepted[3].accepted_q1, [0.5, 0.5]);
+
+    let gauge_card = &generated[4].resolved;
+    let checkpoint = &accepted[4];
+    let step = prepare_fixed_gap_step_from_card(gauge_card).unwrap();
+    let baseline = Unknowns {
+        q1_next: checkpoint.accepted_q1.clone(),
+        mu_bar_q: checkpoint.accepted_mu_bar_q.clone(),
+        pressure: checkpoint.accepted_pressure.clone(),
+        lambda_p: checkpoint.accepted_lambda_p,
+    };
+    let mut shifted = baseline.clone();
+    for pressure in &mut shifted.pressure {
+        *pressure += 17.0;
+    }
+    let baseline_residual = evaluate_schedule_r(&step, &baseline).unwrap();
+    let shifted_residual = evaluate_schedule_r(&step, &shifted).unwrap();
+    assert!(
+        baseline_residual
+            .total_flux
+            .iter()
+            .zip(&shifted_residual.total_flux)
+            .all(|(baseline, shifted)| (baseline - shifted).abs() < 1e-14)
+    );
+    assert!((baseline_residual.r_gauge - shifted_residual.r_gauge).abs() > 1.0);
+
+    for _ in 0..32 {
+        let mut sink = MemoryEvidenceSink::default();
+        let phase0 = solve_fixed_gap_card(&generated[1].resolved, &mut sink);
+        assert_eq!(phase0.checkpoint.unwrap().accepted_q1, [0.0, 0.0]);
+    }
 }
