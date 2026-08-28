@@ -10,13 +10,17 @@ use liquid_light_h_research::{CertifiedGapIncrement, Grid, RunCard};
 #[test]
 fn canonical_fixture_and_strict_geometry() {
     let bytes = include_bytes!("fixtures/run-cards/v1/tiny-fixed.toml");
-    let (card, grid) = RunCard::parse_and_validate(bytes).unwrap();
-    assert_eq!(card.evidence.root, DEFAULT_EVIDENCE_ROOT);
-    assert_eq!((grid.nx, grid.ny, grid.hx, grid.hy), (2, 2, 0.5, 0.25));
-    let bad = String::from_utf8(bytes.to_vec()).unwrap().replace(
-        "hy = 0.25",
-        "hy = 0.25\ncell_areas = [0.125, 0.125, 0.125, 0.125]",
+    let resolved = RunCard::parse_and_validate(bytes).unwrap();
+    assert_eq!(resolved.card().evidence.root, DEFAULT_EVIDENCE_ROOT);
+    assert_eq!(resolved.canonical_bytes(), bytes);
+    let grid = resolved.grid();
+    assert_eq!(
+        (grid.nx(), grid.ny(), grid.hx(), grid.hy()),
+        (1, 1, 0.5, 0.25)
     );
+    let bad = String::from_utf8(bytes.to_vec())
+        .unwrap()
+        .replace("hy = 0.25", "hy = 0.25\ncell_areas = [0.125]");
     assert_eq!(
         RunCard::parse_and_validate(bad.as_bytes())
             .unwrap_err()
@@ -28,16 +32,22 @@ fn canonical_fixture_and_strict_geometry() {
 #[test]
 fn catalogs_are_row_major_x_then_y_and_boundaries_zero() {
     let g = Grid::new_uniform_equal_area(2, 2, 0.5, 0.25).unwrap();
-    assert_eq!(g.faces.len(), 12);
-    assert!(g.faces[..6].iter().all(|f| f.axis == FaceAxis::X));
-    assert!(g.faces[6..].iter().all(|f| f.axis == FaceAxis::Y));
-    assert_eq!((g.faces[1].lower, g.faces[1].higher), (Some(0), Some(1)));
-    assert_eq!((g.faces[8].lower, g.faces[8].higher), (Some(0), Some(2)));
+    assert_eq!(g.face_count(), 12);
+    assert!(g.faces()[..6].iter().all(|f| f.axis() == FaceAxis::X));
+    assert!(g.faces()[6..].iter().all(|f| f.axis() == FaceAxis::Y));
+    assert_eq!(
+        (g.faces()[1].lower(), g.faces()[1].higher()),
+        (Some(0), Some(1))
+    );
+    assert_eq!(
+        (g.faces()[8].lower(), g.faces()[8].higher()),
+        (Some(0), Some(2))
+    );
     assert!(
-        g.faces
+        g.faces()
             .iter()
-            .filter(|f| f.lower.is_none() || f.higher.is_none())
-            .all(|f| f.exterior_flux.to_bits() == 0)
+            .filter(|f| f.lower().is_none() || f.higher().is_none())
+            .all(|f| f.exterior_flux().to_bits() == 0)
     );
 }
 
@@ -45,7 +55,7 @@ fn catalogs_are_row_major_x_then_y_and_boundaries_zero() {
 fn sbp_interpolation_and_nullspace_identities() {
     let g = Grid::new_uniform_equal_area(3, 2, 0.7, 0.2).unwrap();
     let u = vec![0.2, -0.3, 1.1, 0.7, -0.2, 0.4];
-    let mut x = vec![0.0; g.faces.len()];
+    let mut x = vec![0.0; g.face_count()];
     for i in g.interior_face_indices() {
         x[i] = (i as f64 + 0.5) / 7.0;
     }
@@ -82,10 +92,10 @@ fn quartic_polynomial_handles_equal_endpoints() {
 #[test]
 fn dependent_last_is_structural() {
     let c = CertifiedGapIncrement::dependent_last(3, 2, &[(0, 0.1), (1, 0.2)]).unwrap();
-    assert!(c.structural_sum_zero);
-    assert_eq!(c.nondependent_order, vec![0, 1]);
+    assert!(c.structural_sum_zero());
+    assert_eq!(c.nondependent_order(), vec![0, 1]);
     assert_eq!(
-        (c.nondependent_sum + c.delta_v[2]).to_bits(),
+        (c.nondependent_sum() + c.delta_v()[2]).to_bits(),
         0.0f64.to_bits()
     );
 }

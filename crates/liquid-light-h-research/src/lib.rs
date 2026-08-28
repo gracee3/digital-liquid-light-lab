@@ -10,6 +10,8 @@
     clippy::missing_panics_doc,
     clippy::must_use_candidate,
     clippy::needless_range_loop,
+    clippy::similar_names,
+    clippy::struct_excessive_bools,
     clippy::too_many_arguments,
     clippy::too_many_lines
 )]
@@ -19,8 +21,11 @@ pub mod jacobian_cpu;
 pub mod operators_cpu;
 pub mod residual_cpu;
 
-pub use contract::{CertifiedGapIncrement, Grid, ResearchError, RunCard};
-pub use jacobian_cpu::{finite_difference_jacobian, verify_directional_derivative};
+pub use contract::{CertifiedGapIncrement, Grid, ResearchError, ResolvedRunCard, RunCard};
+pub use jacobian_cpu::{
+    controls_from_card, finite_difference_jacobian, verify_directional_derivative,
+};
 pub use residual_cpu::{
     assemble_integrated_continuity, evaluate_schedule_r, prepare_fixed_gap_step,
+    prepare_fixed_gap_step_from_card,
 };

@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-use crate::contract::{CertifiedGapIncrement, Grid, ResearchError};
+use crate::contract::{CertifiedGapIncrement, Grid, ResearchError, ResolvedRunCard};
 use crate::operators_cpu::{
     divergence, gradient, harmonic_positive, interpolate, quartic_divided_difference,
     variable_coefficient,
@@ -16,6 +16,7 @@ pub struct FixedGapStep {
     pub force: Vec<f64>,
     pub source: Vec<f64>,
     pub material: Material,
+    gap: CertifiedGapIncrement,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -100,13 +101,13 @@ pub fn prepare_fixed_gap_step(
             "dt must be finite and positive",
         ));
     }
-    if gap.delta_v.len() != n {
+    if gap.delta_v().len() != n {
         return Err(ResearchError::new(
             "invalid-field-length-v1",
             "gap increment length mismatch",
         ));
     }
-    if gap.delta_v.iter().any(|v| *v != 0.0) {
+    if gap.delta_v().iter().any(|v| *v != 0.0) {
         return Err(ResearchError::new(
             "unsupported-moving-gap-residual-v1",
             "full Schedule R supports fixed gap only",
@@ -116,7 +117,7 @@ pub fn prepare_fixed_gap_step(
         || q1_old.len() != n
         || potential.len() != n
         || source.len() != n
-        || force.len() != grid.faces.len()
+        || force.len() != grid.face_count()
     {
         return Err(ResearchError::new(
             "invalid-field-length-v1",
@@ -166,7 +167,33 @@ pub fn prepare_fixed_gap_step(
         force,
         source,
         material,
+        gap: gap.clone(),
     })
+}
+
+pub fn prepare_fixed_gap_step_from_card(
+    card: &ResolvedRunCard,
+) -> Result<FixedGapStep, ResearchError> {
+    let c = card.card();
+    prepare_fixed_gap_step(
+        card.grid().clone(),
+        c.step.dt,
+        c.step.b_old.clone(),
+        card.gap(),
+        c.state.q1_old.clone(),
+        c.inputs.potential.clone(),
+        c.inputs.force.clone(),
+        c.inputs.source.clone(),
+        Material {
+            eta0: c.inputs.eta0,
+            eta1: c.inputs.eta1,
+            mobility: c.inputs.mobility,
+            c_gamma: c.inputs.c_gamma,
+            ell: c.inputs.ell,
+            delta_rho: c.inputs.delta_rho,
+            enforce_phase_bounds: c.inputs.enforce_phase_bounds,
+        },
+    )
 }
 
 pub fn assemble_integrated_continuity(
@@ -176,22 +203,32 @@ pub fn assemble_integrated_continuity(
     total_flux: &[f64],
     lambda_p: f64,
 ) -> Result<Vec<f64>, ResearchError> {
-    if gap.delta_v.len() != grid.cell_count() || total_flux.len() != grid.faces.len() {
+    if gap.delta_v().len() != grid.cell_count() || total_flux.len() != grid.face_count() {
         return Err(ResearchError::new(
             "invalid-field-length-v1",
             "continuity field length mismatch",
         ));
     }
-    if !gap.structural_sum_zero {
+    if !gap.structural_sum_zero() {
         return Err(ResearchError::new(
             "invalid-gap-certificate-v1",
             "dependent-last certificate is not exact",
         ));
     }
-    let mut row = gap.delta_v.clone();
-    for (i, f) in grid.faces.iter().enumerate() {
-        let dv = if f.lower.is_some() && f.higher.is_some() {
-            dt * f.area * total_flux[i]
+    if !dt.is_finite()
+        || dt <= 0.0
+        || !lambda_p.is_finite()
+        || total_flux.iter().any(|v| !v.is_finite())
+    {
+        return Err(ResearchError::new(
+            "invalid-continuity-input-v1",
+            "dt, lambda, and flux must be finite and dt positive",
+        ));
+    }
+    let mut integrated = vec![0.0; grid.face_count()];
+    for (i, f) in grid.faces().iter().enumerate() {
+        integrated[i] = if f.is_interior() {
+            dt * f.area() * total_flux[i]
         } else {
             if total_flux[i].to_bits() != 0 {
                 return Err(ResearchError::new(
@@ -199,24 +236,50 @@ pub fn assemble_integrated_continuity(
                     "exterior total flux must be positive exact zero",
                 ));
             }
-            0.0
+            0.0_f64
         };
-        if !dv.is_finite() {
+        if !integrated[i].is_finite() {
             return Err(ResearchError::new(
                 "nonfinite-residual-v1",
                 "integrated face volume is nonfinite",
             ));
         }
-        if let Some(l) = f.lower {
+    }
+    assemble_integrated_continuity_from_volumes(grid, gap, dt, &integrated, lambda_p)
+}
+
+fn assemble_integrated_continuity_from_volumes(
+    grid: &Grid,
+    gap: &CertifiedGapIncrement,
+    dt: f64,
+    integrated: &[f64],
+    lambda_p: f64,
+) -> Result<Vec<f64>, ResearchError> {
+    if integrated.len() != grid.face_count() {
+        return Err(ResearchError::new(
+            "invalid-field-length-v1",
+            "integrated face length mismatch",
+        ));
+    }
+    let mut row = gap.delta_v().to_vec();
+    for (i, f) in grid.faces().iter().enumerate() {
+        let dv = integrated[i];
+        if let Some(l) = f.lower() {
             row[l] += dv;
         }
-        if let Some(h) = f.higher {
+        if let Some(h) = f.higher() {
             row[h] -= dv;
         }
     }
-    let border = dt * grid.cell_area * lambda_p;
+    let border = dt * grid.cell_area() * lambda_p;
     for value in &mut row {
         *value += border;
+    }
+    if row.iter().any(|v| !v.is_finite()) {
+        return Err(ResearchError::new(
+            "nonfinite-residual-v1",
+            "continuity row is nonfinite",
+        ));
     }
     Ok(row)
 }
@@ -275,19 +338,19 @@ pub fn evaluate_schedule_r(
     let face_phi = interpolate(&step.grid, &mid_phi)?;
     let gp = gradient(&step.grid, &x.pressure)?;
     let gm = gradient(&step.grid, &x.mu_bar_q)?;
-    let mut total_flux = vec![0.0; step.grid.faces.len()];
-    let mut diffusive_flux = vec![0.0; step.grid.faces.len()];
-    let mut phase_flux = vec![0.0; step.grid.faces.len()];
-    let mut integrated = vec![0.0; step.grid.faces.len()];
+    let mut total_flux = vec![0.0; step.grid.face_count()];
+    let mut diffusive_flux = vec![0.0; step.grid.face_count()];
+    let mut phase_flux = vec![0.0; step.grid.face_count()];
+    let mut integrated = vec![0.0; step.grid.face_count()];
     for i in step.grid.interior_face_indices() {
         total_flux[i] = -k_face[i] * (gp[i] + face_phi[i] * gm[i] - step.force[i]);
         diffusive_flux[i] = -beta_face[i] * gm[i];
         phase_flux[i] = face_phi[i] * total_flux[i] + diffusive_flux[i];
-        integrated[i] = step.dt * step.grid.faces[i].area * total_flux[i];
+        integrated[i] = step.dt * step.grid.faces()[i].area() * total_flux[i];
     }
     let ib = interpolate(&step.grid, &step.b)?;
     let gmid = gradient(&step.grid, &mid_phi)?;
-    let mut weighted = vec![0.0; step.grid.faces.len()];
+    let mut weighted = vec![0.0; step.grid.face_count()];
     for i in step.grid.interior_face_indices() {
         weighted[i] = ib[i] * gmid[i];
     }
@@ -305,16 +368,16 @@ pub fn evaluate_schedule_r(
     for i in 0..n {
         r_phase[i] = (x.q1_next[i] - step.q1_old[i]) / step.dt + phase_div[i] - step.source[i];
     }
-    let zero_gap = CertifiedGapIncrement::dependent_last(
-        n,
-        n - 1,
-        &(0..n - 1).map(|i| (i, 0.0)).collect::<Vec<_>>(),
+    let r_cont = assemble_integrated_continuity_from_volumes(
+        &step.grid,
+        &step.gap,
+        step.dt,
+        &integrated,
+        x.lambda_p,
     )?;
-    let r_cont =
-        assemble_integrated_continuity(&step.grid, &zero_gap, step.dt, &total_flux, x.lambda_p)?;
     let mut r_gauge = 0.0;
     for &p in &x.pressure {
-        r_gauge += step.grid.cell_area * p;
+        r_gauge += step.grid.cell_area() * p;
     }
     let mut raw = Vec::with_capacity(3 * n + 1);
     raw.extend_from_slice(&r_mu);

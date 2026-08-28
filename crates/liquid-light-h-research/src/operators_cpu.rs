@@ -6,15 +6,25 @@ fn require_cells(grid: &Grid, values: &[f64]) -> Result<(), ResearchError> {
             "invalid-field-length-v1",
             "cell field length mismatch",
         ))
+    } else if values.iter().any(|v| !v.is_finite()) {
+        Err(ResearchError::new(
+            "invalid-state-nonfinite-v1",
+            "cell field is nonfinite",
+        ))
     } else {
         Ok(())
     }
 }
 fn require_faces(grid: &Grid, values: &[f64]) -> Result<(), ResearchError> {
-    if values.len() != grid.faces.len() {
+    if values.len() != grid.face_count() {
         Err(ResearchError::new(
             "invalid-field-length-v1",
             "face field length mismatch",
+        ))
+    } else if values.iter().any(|v| !v.is_finite()) {
+        Err(ResearchError::new(
+            "invalid-state-nonfinite-v1",
+            "face field is nonfinite",
         ))
     } else {
         Ok(())
@@ -26,63 +36,64 @@ pub fn cell_inner(grid: &Grid, a: &[f64], b: &[f64]) -> Result<f64, ResearchErro
     require_cells(grid, b)?;
     let mut s = 0.0;
     for i in 0..a.len() {
-        s += grid.cell_area * a[i] * b[i];
+        s += grid.cell_area() * a[i] * b[i];
     }
-    Ok(s)
+    finite_scalar(s)
 }
 pub fn face_inner(grid: &Grid, a: &[f64], b: &[f64]) -> Result<f64, ResearchError> {
     require_faces(grid, a)?;
     require_faces(grid, b)?;
     let mut s = 0.0;
     for i in grid.interior_face_indices() {
-        let f = &grid.faces[i];
-        s += f.area * f.distance * a[i] * b[i];
+        let f = &grid.faces()[i];
+        s += f.area() * f.distance() * a[i] * b[i];
     }
-    Ok(s)
+    finite_scalar(s)
 }
 pub fn inventory(grid: &Grid, u: &[f64]) -> Result<f64, ResearchError> {
     require_cells(grid, u)?;
     let mut s = 0.0;
     for &v in u {
-        s += grid.cell_area * v;
+        s += grid.cell_area() * v;
     }
-    Ok(s)
+    finite_scalar(s)
 }
 pub fn interpolate(grid: &Grid, u: &[f64]) -> Result<Vec<f64>, ResearchError> {
     require_cells(grid, u)?;
-    let mut out = vec![0.0; grid.faces.len()];
+    let mut out = vec![0.0; grid.face_count()];
     for i in grid.interior_face_indices() {
-        let f = &grid.faces[i];
-        out[i] = 0.5 * (u[f.lower.expect("interior")] + u[f.higher.expect("interior")]);
+        let f = &grid.faces()[i];
+        out[i] = 0.5 * (u[f.lower().expect("interior")] + u[f.higher().expect("interior")]);
     }
-    Ok(out)
+    finite_vec(out)
 }
 pub fn interpolation_adjoint(grid: &Grid, x: &[f64]) -> Result<Vec<f64>, ResearchError> {
     require_faces(grid, x)?;
     let mut out = vec![0.0; grid.cell_count()];
     for i in grid.interior_face_indices() {
-        let f = &grid.faces[i];
-        let v = 0.5 * f.area * f.distance * x[i] / grid.cell_area;
-        out[f.lower.expect("interior")] += v;
-        out[f.higher.expect("interior")] += v;
+        let f = &grid.faces()[i];
+        let v = 0.5 * f.area() * f.distance() * x[i] / grid.cell_area();
+        out[f.lower().expect("interior")] += v;
+        out[f.higher().expect("interior")] += v;
     }
-    Ok(out)
+    finite_vec(out)
 }
 pub fn gradient(grid: &Grid, u: &[f64]) -> Result<Vec<f64>, ResearchError> {
     require_cells(grid, u)?;
-    let mut out = vec![0.0; grid.faces.len()];
+    let mut out = vec![0.0; grid.face_count()];
     for i in grid.interior_face_indices() {
-        let f = &grid.faces[i];
-        out[i] = (u[f.higher.expect("interior")] - u[f.lower.expect("interior")]) / f.distance;
+        let f = &grid.faces()[i];
+        out[i] =
+            (u[f.higher().expect("interior")] - u[f.lower().expect("interior")]) / f.distance();
     }
-    Ok(out)
+    finite_vec(out)
 }
 pub fn divergence(grid: &Grid, x: &[f64]) -> Result<Vec<f64>, ResearchError> {
     require_faces(grid, x)?;
     let mut out = vec![0.0; grid.cell_count()];
-    for (i, f) in grid.faces.iter().enumerate() {
-        if let (Some(l), Some(r)) = (f.lower, f.higher) {
-            let v = f.area * x[i] / grid.cell_area;
+    for (i, f) in grid.faces().iter().enumerate() {
+        if let (Some(l), Some(r)) = (f.lower(), f.higher()) {
+            let v = f.area() * x[i] / grid.cell_area();
             out[l] += v;
             out[r] -= v;
         } else if x[i].to_bits() != 0 {
@@ -92,7 +103,7 @@ pub fn divergence(grid: &Grid, x: &[f64]) -> Result<Vec<f64>, ResearchError> {
             ));
         }
     }
-    Ok(out)
+    finite_vec(out)
 }
 pub fn laplacian(grid: &Grid, u: &[f64]) -> Result<Vec<f64>, ResearchError> {
     divergence(grid, &gradient(grid, u)?)
@@ -120,14 +131,14 @@ pub fn harmonic_positive(grid: &Grid, x: &[f64]) -> Result<Vec<f64>, ResearchErr
             "harmonic inputs must be finite and positive",
         ));
     }
-    let mut out = vec![0.0; grid.faces.len()];
+    let mut out = vec![0.0; grid.face_count()];
     for i in grid.interior_face_indices() {
-        let f = &grid.faces[i];
-        let l = x[f.lower.expect("interior")];
-        let r = x[f.higher.expect("interior")];
-        out[i] = 2.0 * l * r / (l + r);
+        let f = &grid.faces()[i];
+        let l = x[f.lower().expect("interior")];
+        let r = x[f.higher().expect("interior")];
+        out[i] = 2.0 / (1.0 / l + 1.0 / r);
     }
-    Ok(out)
+    finite_vec(out)
 }
 pub fn quartic_w(phi: f64) -> f64 {
     phi * phi * (1.0 - phi) * (1.0 - phi)
@@ -148,7 +159,13 @@ pub fn free_energy(
     require_cells(grid, b)?;
     require_cells(grid, q1)?;
     require_cells(grid, potential)?;
-    if !ell.is_finite() || ell <= 0.0 {
+    if !ell.is_finite()
+        || ell <= 0.0
+        || !c_gamma.is_finite()
+        || c_gamma < 0.0
+        || !rho0.is_finite()
+        || !delta_rho.is_finite()
+    {
         return Err(ResearchError::new(
             "invalid-material-domain-v1",
             "ell must be positive",
@@ -168,13 +185,35 @@ pub fn free_energy(
     let g = gradient(grid, &phi)?;
     let mut e = 0.0;
     for i in 0..b.len() {
-        e += grid.cell_area
+        e += grid.cell_area()
             * (c_gamma * b[i] * quartic_w(phi[i]) / ell
                 + (rho0 * b[i] + delta_rho * q1[i]) * potential[i]);
     }
     for i in grid.interior_face_indices() {
-        let f = &grid.faces[i];
-        e += c_gamma * ell * 0.5 * f.area * f.distance * ib[i] * g[i] * g[i];
+        let f = &grid.faces()[i];
+        e += c_gamma * ell * 0.5 * f.area() * f.distance() * ib[i] * g[i] * g[i];
     }
-    Ok(e)
+    finite_scalar(e)
+}
+
+fn finite_scalar(value: f64) -> Result<f64, ResearchError> {
+    if value.is_finite() {
+        Ok(value)
+    } else {
+        Err(ResearchError::new(
+            "nonfinite-operator-output-v1",
+            "operator scalar output is nonfinite",
+        ))
+    }
+}
+
+fn finite_vec(value: Vec<f64>) -> Result<Vec<f64>, ResearchError> {
+    if value.iter().all(|v| v.is_finite()) {
+        Ok(value)
+    } else {
+        Err(ResearchError::new(
+            "nonfinite-operator-output-v1",
+            "operator field output is nonfinite",
+        ))
+    }
 }

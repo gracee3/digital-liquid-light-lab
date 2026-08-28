@@ -29,22 +29,46 @@ pub enum FaceAxis {
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Face {
-    pub axis: FaceAxis,
-    pub lower: Option<usize>,
-    pub higher: Option<usize>,
-    pub area: f64,
-    pub distance: f64,
-    pub exterior_flux: f64,
+    axis: FaceAxis,
+    lower: Option<usize>,
+    higher: Option<usize>,
+    area: f64,
+    distance: f64,
+    exterior_flux: f64,
+}
+
+impl Face {
+    pub const fn axis(&self) -> FaceAxis {
+        self.axis
+    }
+    pub const fn lower(&self) -> Option<usize> {
+        self.lower
+    }
+    pub const fn higher(&self) -> Option<usize> {
+        self.higher
+    }
+    pub const fn area(&self) -> f64 {
+        self.area
+    }
+    pub const fn distance(&self) -> f64 {
+        self.distance
+    }
+    pub const fn exterior_flux(&self) -> f64 {
+        self.exterior_flux
+    }
+    pub const fn is_interior(&self) -> bool {
+        self.lower.is_some() && self.higher.is_some()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Grid {
-    pub nx: usize,
-    pub ny: usize,
-    pub hx: f64,
-    pub hy: f64,
-    pub cell_area: f64,
-    pub faces: Vec<Face>,
+    nx: usize,
+    ny: usize,
+    hx: f64,
+    hy: f64,
+    cell_area: f64,
+    faces: Vec<Face>,
 }
 
 impl Grid {
@@ -66,14 +90,36 @@ impl Grid {
                 "hx and hy must be finite and positive",
             ));
         }
+        let cell_count = nx.checked_mul(ny).ok_or_else(|| {
+            ResearchError::new(
+                "invalid-grid-dimension-v1",
+                "cell-count arithmetic overflow",
+            )
+        })?;
+        let x_faces = nx.checked_add(1).and_then(|v| v.checked_mul(ny));
+        let y_faces = ny.checked_add(1).and_then(|v| v.checked_mul(nx));
+        let face_count = x_faces
+            .and_then(|x| y_faces.and_then(|y| x.checked_add(y)))
+            .ok_or_else(|| {
+                ResearchError::new(
+                    "invalid-grid-dimension-v1",
+                    "face-count arithmetic overflow",
+                )
+            })?;
         let cell_area = hx * hy;
-        if !cell_area.is_finite() {
+        if !cell_area.is_finite() || cell_area <= 0.0 {
             return Err(ResearchError::new(
                 "invalid-grid-spacing-v1",
                 "cell area is nonfinite",
             ));
         }
-        let mut faces = Vec::with_capacity((nx + 1) * ny + nx * (ny + 1));
+        let mut faces = Vec::new();
+        faces.try_reserve_exact(face_count).map_err(|_| {
+            ResearchError::new(
+                "grid-allocation-failed-v1",
+                "face storage reservation failed",
+            )
+        })?;
         for j in 0..ny {
             for i in 0..=nx {
                 faces.push(Face {
@@ -98,6 +144,7 @@ impl Grid {
                 });
             }
         }
+        debug_assert_eq!(cell_count, nx * ny);
         Ok(Self {
             nx,
             ny,
@@ -107,8 +154,29 @@ impl Grid {
             faces,
         })
     }
+    pub const fn nx(&self) -> usize {
+        self.nx
+    }
+    pub const fn ny(&self) -> usize {
+        self.ny
+    }
+    pub const fn hx(&self) -> f64 {
+        self.hx
+    }
+    pub const fn hy(&self) -> f64 {
+        self.hy
+    }
+    pub const fn cell_area(&self) -> f64 {
+        self.cell_area
+    }
+    pub fn faces(&self) -> &[Face] {
+        &self.faces
+    }
     pub const fn cell_count(&self) -> usize {
         self.nx * self.ny
+    }
+    pub fn face_count(&self) -> usize {
+        self.faces.len()
     }
     pub fn interior_face_indices(&self) -> impl Iterator<Item = usize> + '_ {
         self.faces
@@ -126,13 +194,98 @@ pub struct RunCard {
     pub identity: Identity,
     pub grid: GridCard,
     pub evidence: EvidenceCard,
+    pub provenance: ProvenanceCard,
+    pub step: StepCard,
+    pub state: StateCard,
+    pub inputs: InputsCard,
+    pub scales: ScalesCard,
+    pub finite_difference: FiniteDifferenceCard,
+    pub reduction: ReductionCard,
+    pub failure: FailureCard,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Identity {
     pub run_id: String,
-    pub canonical_sha256: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProvenanceCard {
+    pub test_id: String,
+    pub generator: String,
+    pub source_commit: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StepCard {
+    pub dt: f64,
+    pub b_old: Vec<f64>,
+    pub delta_v: Vec<f64>,
+    pub dependent_cell: usize,
+    pub nondependent_order: Vec<usize>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StateCard {
+    pub q1_old: Vec<f64>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct InputsCard {
+    pub potential: Vec<f64>,
+    pub force: Vec<f64>,
+    pub source: Vec<f64>,
+    pub eta0: f64,
+    pub eta1: f64,
+    pub mobility: f64,
+    pub c_gamma: f64,
+    pub ell: f64,
+    pub delta_rho: f64,
+    pub enforce_phase_bounds: bool,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ScalesCard {
+    pub unknown: Vec<f64>,
+    pub residual: Vec<f64>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FdColumnCard {
+    pub semantic_id: String,
+    pub absolute: f64,
+    pub relative: f64,
+    pub ulps: u64,
+    pub multipliers: Vec<f64>,
+    pub cancellation_limit: f64,
+    pub sensitivity_limit: f64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FiniteDifferenceCard {
+    pub contract: String,
+    pub columns: Vec<FdColumnCard>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReductionCard {
+    pub continuity: String,
+    pub gauge: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FailureCard {
+    pub policy: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -154,10 +307,34 @@ pub struct GridCard {
 #[serde(deny_unknown_fields)]
 pub struct EvidenceCard {
     pub root: String,
+    pub format: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct ResolvedRunCard {
+    card: RunCard,
+    grid: Grid,
+    canonical_bytes: Vec<u8>,
+    gap: CertifiedGapIncrement,
+}
+
+impl ResolvedRunCard {
+    pub fn card(&self) -> &RunCard {
+        &self.card
+    }
+    pub fn grid(&self) -> &Grid {
+        &self.grid
+    }
+    pub fn canonical_bytes(&self) -> &[u8] {
+        &self.canonical_bytes
+    }
+    pub fn gap(&self) -> &CertifiedGapIncrement {
+        &self.gap
+    }
 }
 
 impl RunCard {
-    pub fn parse_and_validate(bytes: &[u8]) -> Result<(Self, Grid), ResearchError> {
+    pub fn parse_and_validate(bytes: &[u8]) -> Result<ResolvedRunCard, ResearchError> {
         let text = std::str::from_utf8(bytes).map_err(|_| {
             ResearchError::new("invalid-run-card-schema-v1", "run card is not UTF-8")
         })?;
@@ -175,16 +352,14 @@ impl RunCard {
                 "unsupported schema",
             ));
         }
-        if card.identity.canonical_sha256.len() != 64
-            || !card
-                .identity
-                .canonical_sha256
-                .bytes()
-                .all(|b| b.is_ascii_hexdigit())
+        if card.identity.run_id.is_empty()
+            || card.provenance.test_id.is_empty()
+            || card.provenance.generator.is_empty()
+            || card.provenance.source_commit.is_empty()
         {
             return Err(ResearchError::new(
-                "invalid-run-card-digest-v1",
-                "SHA-256 tag must contain 64 hexadecimal digits",
+                "invalid-run-card-provenance-v1",
+                "identity and provenance fields must be nonempty",
             ));
         }
         if card.grid.cell_areas.is_some()
@@ -204,20 +379,110 @@ impl RunCard {
         }
         let grid =
             Grid::new_uniform_equal_area(card.grid.nx, card.grid.ny, card.grid.hx, card.grid.hy)?;
-        Ok((card, grid))
+        let n = grid.cell_count();
+        let unknowns = n
+            .checked_mul(3)
+            .and_then(|v| v.checked_add(1))
+            .ok_or_else(|| {
+                ResearchError::new("invalid-run-card-scales-v1", "unknown dimension overflow")
+            })?;
+        if !card.step.dt.is_finite()
+            || card.step.dt <= 0.0
+            || card.step.b_old.len() != n
+            || card.step.delta_v.len() != n
+            || card.state.q1_old.len() != n
+            || card.inputs.potential.len() != n
+            || card.inputs.source.len() != n
+            || card.inputs.force.len() != grid.face_count()
+            || card.scales.unknown.len() != unknowns
+            || card.scales.residual.len() != unknowns
+            || card.finite_difference.columns.len() != unknowns
+        {
+            return Err(ResearchError::new(
+                "invalid-run-card-dimensions-v1",
+                "resolved card dimensions are inconsistent",
+            ));
+        }
+        if card.step.b_old.iter().any(|v| !v.is_finite() || *v <= 0.0)
+            || card
+                .step
+                .delta_v
+                .iter()
+                .chain(card.state.q1_old.iter())
+                .chain(card.inputs.potential.iter())
+                .chain(card.inputs.force.iter())
+                .chain(card.inputs.source.iter())
+                .any(|v| !v.is_finite())
+        {
+            return Err(ResearchError::new(
+                "invalid-run-card-state-v1",
+                "card contains nonfinite or nonpositive state",
+            ));
+        }
+        if card.finite_difference.contract != JACOBIAN_ID
+            || card.reduction.continuity != "dependent-last-integrated-face-v1"
+            || card.reduction.gauge != "cell-area-left-to-right-v1"
+            || card.failure.policy != "reject-no-repair-v1"
+            || card.evidence.format != "h-evidence-json-v1"
+        {
+            return Err(ResearchError::new(
+                "invalid-run-card-contract-v1",
+                "versioned contract identifier mismatch",
+            ));
+        }
+        if card.step.nondependent_order.len() + 1 != n {
+            return Err(ResearchError::new(
+                "invalid-gap-certificate-v1",
+                "nondependent order length mismatch",
+            ));
+        }
+        let values: Vec<_> = card
+            .step
+            .nondependent_order
+            .iter()
+            .map(|&i| (i, card.step.delta_v[i]))
+            .collect();
+        let gap = CertifiedGapIncrement::dependent_last(n, card.step.dependent_cell, &values)?;
+        if gap.delta_v() != card.step.delta_v.as_slice() {
+            return Err(ResearchError::new(
+                "invalid-gap-certificate-v1",
+                "stored gap values differ from certified construction",
+            ));
+        }
+        Ok(ResolvedRunCard {
+            card,
+            grid,
+            canonical_bytes: bytes.to_vec(),
+            gap,
+        })
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct CertifiedGapIncrement {
-    pub delta_v: Vec<f64>,
-    pub dependent_cell: usize,
-    pub nondependent_order: Vec<usize>,
-    pub nondependent_sum: f64,
-    pub structural_sum_zero: bool,
+    delta_v: Vec<f64>,
+    dependent_cell: usize,
+    nondependent_order: Vec<usize>,
+    nondependent_sum: f64,
+    structural_sum_zero: bool,
 }
 
 impl CertifiedGapIncrement {
+    pub fn delta_v(&self) -> &[f64] {
+        &self.delta_v
+    }
+    pub const fn dependent_cell(&self) -> usize {
+        self.dependent_cell
+    }
+    pub fn nondependent_order(&self) -> &[usize] {
+        &self.nondependent_order
+    }
+    pub const fn nondependent_sum(&self) -> f64 {
+        self.nondependent_sum
+    }
+    pub const fn structural_sum_zero(&self) -> bool {
+        self.structural_sum_zero
+    }
     pub fn dependent_last(
         cell_count: usize,
         dependent_cell: usize,

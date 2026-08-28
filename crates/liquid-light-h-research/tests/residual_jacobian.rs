@@ -14,6 +14,7 @@ fn controls(n: usize) -> FdControls {
         residual_scales: vec![1.0; n],
         columns: (0..n)
             .map(|_| FdBlockControl {
+                semantic_id: "test-variable".into(),
                 absolute: 1e-5,
                 relative: 1e-5,
                 ulps: 8,
@@ -49,7 +50,7 @@ fn exact_rest_state_packing_gauge_and_repeatability() {
         &gap,
         vec![0.5; n],
         vec![0.0; n],
-        vec![0.0; g.faces.len()],
+        vec![0.0; g.face_count()],
         vec![0.0; n],
         material(),
     )
@@ -74,10 +75,10 @@ fn exact_rest_state_packing_gauge_and_repeatability() {
 fn moving_gap_rejected_only_by_full_residual() {
     let g = Grid::new_uniform_equal_area(2, 1, 1.0, 1.0).unwrap();
     let gap = CertifiedGapIncrement::dependent_last(2, 1, &[(0, 0.1)]).unwrap();
-    let flux = vec![0.0; g.faces.len()];
+    let flux = vec![0.0; g.face_count()];
     assert_eq!(
         assemble_integrated_continuity(&g, &gap, 0.1, &flux, 0.0).unwrap(),
-        gap.delta_v
+        gap.delta_v()
     );
     let e = prepare_fixed_gap_step(
         g.clone(),
@@ -99,21 +100,21 @@ fn hda003_stored_bits_rates_and_shared_faces() {
     let g = Grid::new_uniform_equal_area(3, 1, 1.0 / 3.0, 1.0).unwrap();
     let va = 2f64.powi(-20);
     let gap = CertifiedGapIncrement::dependent_last(3, 2, &[(0, 0.1 * va), (1, 0.2 * va)]).unwrap();
-    assert_eq!(gap.delta_v[0].to_bits(), (0.1 * va).to_bits());
-    assert_eq!(gap.delta_v[1].to_bits(), (0.2 * va).to_bits());
-    assert!(gap.structural_sum_zero);
-    let rate1 = gap.delta_v.iter().map(|v| v / 0.1).sum::<f64>() / va;
-    let rate2 = gap.delta_v.iter().map(|v| v / (1.0 / 60.0)).sum::<f64>() / va;
+    assert_eq!(gap.delta_v()[0].to_bits(), (0.1 * va).to_bits());
+    assert_eq!(gap.delta_v()[1].to_bits(), (0.2 * va).to_bits());
+    assert!(gap.structural_sum_zero());
+    let rate1 = gap.delta_v().iter().map(|v| v / 0.1).sum::<f64>() / va;
+    let rate2 = gap.delta_v().iter().map(|v| v / (1.0 / 60.0)).sum::<f64>() / va;
     assert_eq!(rate1, -2f64.powi(-51));
     assert_eq!(rate2, -2f64.powi(-48));
-    let mut flux = vec![0.0; g.faces.len()];
+    let mut flux = vec![0.0; g.face_count()];
     let interior: Vec<_> = g.interior_face_indices().collect();
     // This residual's `Delta V + incidence(g)` is the sign-reflection of the
     // review's pressure right-side display `-Delta V + g`.
-    flux[interior[0]] = -0.25 * va / g.faces[interior[0]].area;
-    flux[interior[1]] = 0.375 * va / g.faces[interior[1]].area;
+    flux[interior[0]] = -0.25 * va / g.faces()[interior[0]].area();
+    flux[interior[1]] = 0.375 * va / g.faces()[interior[1]].area();
     let rows = assemble_integrated_continuity(&g, &gap, 0.1, &flux, 0.0).unwrap();
-    let structural = gap.delta_v.iter().sum::<f64>();
+    let structural = gap.delta_v().iter().sum::<f64>();
     assert_eq!(structural, 0.0);
     assert_eq!(rows.len(), 3);
     assert_eq!(rows[0] + (rows[1] + rows[2]), 0.0);
@@ -211,4 +212,86 @@ fn dense_envelope_accounting_is_structural_only() {
     assert_eq!(side * side, 591_361);
     assert_eq!(side * side * size_of::<f64>(), 4_730_888);
     assert_eq!(1 + 2 * side, 1_539);
+}
+
+#[test]
+fn backward_stencil_and_complete_evidence_are_independent() {
+    let x = vec![-0.2];
+    let c = controls(1);
+    let f = |z: &[f64]| {
+        if z[0] > -0.2 {
+            Err(ResearchError::new("domain", "positive direction"))
+        } else {
+            Ok(vec![3.0 * z[0] * z[0] + 2.0 * z[0]])
+        }
+    };
+    let j = finite_difference_jacobian(&x, &c, f).unwrap();
+    assert_eq!(j.evidence[0].stencil, Stencil::BackwardSecond);
+    assert!((j.data[0] - 0.8).abs() < 1e-9);
+    assert_eq!(j.evidence[0].formal_order, 2);
+    assert_eq!(
+        j.evidence[0].attempts[0].evaluation_order,
+        ["plus", "minus", "plus-doubled", "minus-doubled"]
+    );
+    assert!(j.evidence[0].attempts[0].minus2_bits.is_some());
+    assert_eq!(j.evidence[0].column_values, j.data);
+    assert!(j.evidence[0].evaluation_count >= 8);
+}
+
+#[test]
+fn first_sample_valid_doubled_sample_rejection_is_recorded() {
+    let x = vec![0.0];
+    let mut c = controls(1);
+    c.columns[0].absolute = 0.1;
+    c.columns[0].relative = 0.0;
+    c.columns[0].multipliers = vec![1.0, 0.5, 0.25];
+    let f = |z: &[f64]| {
+        if z[0] < 0.0 || z[0] > 0.15 {
+            Err(ResearchError::new("domain", "outside"))
+        } else {
+            Ok(vec![z[0] + z[0] * z[0]])
+        }
+    };
+    let j = finite_difference_jacobian(&x, &c, f).unwrap();
+    assert_eq!(j.evidence[0].stencil, Stencil::ForwardSecond);
+    assert_eq!(j.evidence[0].attempts[0].plus_outcome, "admissible");
+    assert_eq!(j.evidence[0].attempts[0].plus2_outcome, "domain");
+}
+
+#[test]
+fn grid_and_public_operators_reject_overflow_underflow_and_nonfinite() {
+    assert_eq!(
+        Grid::new_uniform_equal_area(usize::MAX, 2, 1.0, 1.0)
+            .unwrap_err()
+            .reason,
+        "invalid-grid-dimension-v1"
+    );
+    assert_eq!(
+        Grid::new_uniform_equal_area(1, 1, f64::MIN_POSITIVE, f64::MIN_POSITIVE)
+            .unwrap_err()
+            .reason,
+        "invalid-grid-spacing-v1"
+    );
+    for &(nx, ny) in &[(1, 1), (1, 3), (3, 1), (2, 3)] {
+        assert!(Grid::new_uniform_equal_area(nx, ny, 0.5, 0.25).is_ok());
+    }
+    let g = Grid::new_uniform_equal_area(1, 1, 1.0, 1.0).unwrap();
+    assert_eq!(
+        assemble_integrated_continuity(
+            &g,
+            &CertifiedGapIncrement::dependent_last(1, 0, &[]).unwrap(),
+            f64::NAN,
+            &[0.0; 4],
+            0.0
+        )
+        .unwrap_err()
+        .reason,
+        "invalid-continuity-input-v1"
+    );
+    assert_eq!(
+        liquid_light_h_research::operators_cpu::cell_inner(&g, &[f64::NAN], &[1.0])
+            .unwrap_err()
+            .reason,
+        "invalid-state-nonfinite-v1"
+    );
 }

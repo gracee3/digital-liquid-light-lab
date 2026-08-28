@@ -1,9 +1,10 @@
 use serde::Serialize;
 
-use crate::contract::{JACOBIAN_ID, ResearchError};
+use crate::contract::{JACOBIAN_ID, ResearchError, ResolvedRunCard};
 
 #[derive(Debug, Clone)]
 pub struct FdBlockControl {
+    pub semantic_id: String,
     pub absolute: f64,
     pub relative: f64,
     pub ulps: u64,
@@ -16,6 +17,28 @@ pub struct FdControls {
     pub unknown_scales: Vec<f64>,
     pub residual_scales: Vec<f64>,
     pub columns: Vec<FdBlockControl>,
+}
+
+pub fn controls_from_card(card: &ResolvedRunCard) -> FdControls {
+    let c = card.card();
+    FdControls {
+        unknown_scales: c.scales.unknown.clone(),
+        residual_scales: c.scales.residual.clone(),
+        columns: c
+            .finite_difference
+            .columns
+            .iter()
+            .map(|x| FdBlockControl {
+                semantic_id: x.semantic_id.clone(),
+                absolute: x.absolute,
+                relative: x.relative,
+                ulps: x.ulps,
+                multipliers: x.multipliers.clone(),
+                cancellation_limit: x.cancellation_limit,
+                sensitivity_limit: x.sensitivity_limit,
+            })
+            .collect(),
+    }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum Stencil {
@@ -33,18 +56,36 @@ pub struct AttemptEvidence {
     pub minus_step: Option<f64>,
     pub plus_outcome: String,
     pub minus_outcome: String,
+    pub plus2_bits: Option<u64>,
+    pub minus2_bits: Option<u64>,
+    pub plus2_step: Option<f64>,
+    pub minus2_step: Option<f64>,
+    pub plus2_outcome: String,
+    pub minus2_outcome: String,
+    pub plus_substituted: bool,
+    pub minus_substituted: bool,
+    pub plus2_substituted: bool,
+    pub minus2_substituted: bool,
+    pub evaluation_order: Vec<&'static str>,
 }
 #[derive(Debug, Clone, Serialize)]
 pub struct ColumnEvidence {
     pub column: usize,
+    pub semantic_id: String,
+    pub base_bits: u64,
     pub base_scaled: f64,
     pub absolute_component: f64,
     pub relative_component: f64,
     pub ulp_component: f64,
     pub stencil: Stencil,
+    pub formal_order: u8,
     pub attempts: Vec<AttemptEvidence>,
     pub cancellation_metric: f64,
     pub sensitivity_metric: f64,
+    pub column_values: Vec<f64>,
+    pub evaluation_count: usize,
+    pub cancellation_contract: &'static str,
+    pub sensitivity_contract: &'static str,
 }
 #[derive(Debug, Clone, Serialize)]
 pub struct DenseJacobian {
@@ -108,7 +149,8 @@ fn validate(controls: &FdControls, n: usize, rows: usize) -> Result<(), Research
             || c.absolute < 0.0
             || !c.relative.is_finite()
             || c.relative < 0.0
-            || c.multipliers.is_empty()
+            || c.semantic_id.is_empty()
+            || c.multipliers.len() < 2
             || c.multipliers.iter().any(|v| !v.is_finite() || *v <= 0.0)
             || !c.cancellation_limit.is_finite()
             || c.cancellation_limit < 0.0
@@ -132,15 +174,46 @@ pub fn finite_difference_jacobian<F>(
 where
     F: FnMut(&[f64]) -> Result<Vec<f64>, ResearchError>,
 {
+    if x.iter().any(|v| !v.is_finite()) {
+        return Err(ResearchError::new(
+            "invalid-state-nonfinite-v1",
+            "finite-difference base point is nonfinite",
+        ));
+    }
+    validate(controls, x.len(), controls.residual_scales.len())?;
     let base = evaluate(x)?;
-    validate(controls, x.len(), base.len())?;
+    if base.len() != controls.residual_scales.len() {
+        return Err(ResearchError::new(
+            "invalid-residual-length-v1",
+            "base residual length mismatch",
+        ));
+    }
+    if base.iter().any(|v| !v.is_finite()) {
+        return Err(ResearchError::new(
+            "fd-nonfinite-base-v1",
+            "base residual is nonfinite",
+        ));
+    }
     let rows = base.len();
     let columns = x.len();
     let mut scaled_base = base.clone();
     for i in 0..rows {
         scaled_base[i] /= controls.residual_scales[i];
     }
-    let mut data = vec![0.0; rows * columns];
+    let entries = rows.checked_mul(columns).ok_or_else(|| {
+        ResearchError::new(
+            "jacobian-dimension-overflow-v1",
+            "matrix dimension arithmetic overflow",
+        )
+    })?;
+    let mut data = Vec::new();
+    data.try_reserve_exact(entries).map_err(|_| {
+        ResearchError::new(
+            "jacobian-allocation-failed-v1",
+            "matrix storage reservation failed",
+        )
+    })?;
+    data.resize(entries, 0.0);
     let mut evidence = Vec::with_capacity(columns);
     for col in 0..columns {
         let y = x[col] / controls.unknown_scales[col];
@@ -157,21 +230,107 @@ where
             ));
         }
         let mut attempts = Vec::new();
-        let mut selected = None;
+        let mut candidates: Vec<(Stencil, Vec<f64>, f64)> = Vec::new();
+        let mut evaluation_count = 0;
         for &m in &c.multipliers {
             let requested = m * h_req;
             let mut yp = y + requested;
-            if yp == y {
+            let plus_substituted = yp == y;
+            if plus_substituted {
                 yp = next_up(y);
             }
             let mut ym = y - requested;
-            if ym == y {
+            let minus_substituted = ym == y;
+            if minus_substituted {
                 ym = next_down(y);
             }
             let hp = yp - y;
             let hm = y - ym;
             let plus = sample(x, col, yp, controls, &mut evaluate);
             let minus = sample(x, col, ym, controls, &mut evaluate);
+            evaluation_count += 2;
+            let requested2 = 2.0 * requested;
+            let mut yp2 = y + requested2;
+            let plus2_substituted = yp2 == y || yp2 == yp;
+            if plus2_substituted {
+                yp2 = next_up(yp);
+            }
+            let hp2 = yp2 - y;
+            let plus2 = sample(x, col, yp2, controls, &mut evaluate);
+            let mut ym2 = y - requested2;
+            let minus2_substituted = ym2 == y || ym2 == ym;
+            if minus2_substituted {
+                ym2 = next_down(ym);
+            }
+            let hm2 = y - ym2;
+            let minus2 = sample(x, col, ym2, controls, &mut evaluate);
+            evaluation_count += 2;
+            if let (Ok(p), Ok(n)) = (&plus, &minus) {
+                let mut v = vec![0.0; rows];
+                let mut numerator_norm = 0.0_f64;
+                let mut participant_norm = 0.0_f64;
+                for r in 0..rows {
+                    let terms = [
+                        hm * hm * p[r],
+                        (hp * hp - hm * hm) * scaled_base[r],
+                        -hp * hp * n[r],
+                    ];
+                    let numerator = terms.iter().sum::<f64>();
+                    numerator_norm = numerator_norm.max(numerator.abs());
+                    participant_norm = participant_norm.max(terms.iter().map(|v| v.abs()).sum());
+                    v[r] = numerator / (hp * hm * (hp + hm));
+                }
+                let ratio = if participant_norm == 0.0 {
+                    if numerator_norm == 0.0 { 1.0 } else { 0.0 }
+                } else {
+                    numerator_norm / participant_norm
+                };
+                candidates.push((Stencil::UnequalCentralSecond, v, ratio));
+            } else if let (Ok(p1), Ok(p2)) = (&plus, &plus2) {
+                let mut v = vec![0.0; rows];
+                let mut numerator_norm = 0.0_f64;
+                let mut participant_norm = 0.0_f64;
+                for r in 0..rows {
+                    let terms = [
+                        -(hp + hp2) * (hp2 - hp) * scaled_base[r],
+                        hp2 * hp2 * p1[r],
+                        -hp * hp * p2[r],
+                    ];
+                    let denominator = hp * hp2 * (hp2 - hp);
+                    let numerator = terms.iter().sum::<f64>();
+                    numerator_norm = numerator_norm.max(numerator.abs());
+                    participant_norm = participant_norm.max(terms.iter().map(|v| v.abs()).sum());
+                    v[r] = numerator / denominator;
+                }
+                let ratio = if participant_norm == 0.0 {
+                    if numerator_norm == 0.0 { 1.0 } else { 0.0 }
+                } else {
+                    numerator_norm / participant_norm
+                };
+                candidates.push((Stencil::ForwardSecond, v, ratio));
+            } else if let (Ok(n1), Ok(n2)) = (&minus, &minus2) {
+                let mut v = vec![0.0; rows];
+                let mut numerator_norm = 0.0_f64;
+                let mut participant_norm = 0.0_f64;
+                for r in 0..rows {
+                    let terms = [
+                        (hm + hm2) * (hm2 - hm) * scaled_base[r],
+                        -hm2 * hm2 * n1[r],
+                        hm * hm * n2[r],
+                    ];
+                    let denominator = hm * hm2 * (hm2 - hm);
+                    let numerator = terms.iter().sum::<f64>();
+                    numerator_norm = numerator_norm.max(numerator.abs());
+                    participant_norm = participant_norm.max(terms.iter().map(|v| v.abs()).sum());
+                    v[r] = numerator / denominator;
+                }
+                let ratio = if participant_norm == 0.0 {
+                    if numerator_norm == 0.0 { 1.0 } else { 0.0 }
+                } else {
+                    numerator_norm / participant_norm
+                };
+                candidates.push((Stencil::BackwardSecond, v, ratio));
+            }
             attempts.push(AttemptEvidence {
                 multiplier: m,
                 requested,
@@ -181,51 +340,20 @@ where
                 minus_step: Some(hm),
                 plus_outcome: outcome(&plus),
                 minus_outcome: outcome(&minus),
+                plus2_bits: Some(yp2.to_bits()),
+                minus2_bits: Some(ym2.to_bits()),
+                plus2_step: Some(hp2),
+                minus2_step: Some(hm2),
+                plus2_outcome: outcome(&plus2),
+                minus2_outcome: outcome(&minus2),
+                plus_substituted,
+                minus_substituted,
+                plus2_substituted,
+                minus2_substituted,
+                evaluation_order: vec!["plus", "minus", "plus-doubled", "minus-doubled"],
             });
-            if let (Ok(p), Ok(n)) = (&plus, &minus) {
-                let mut v = vec![0.0; rows];
-                for r in 0..rows {
-                    v[r] = (hm * hm * (p[r] - scaled_base[r]) + hp * hp * (scaled_base[r] - n[r]))
-                        / (hp * hm * (hp + hm));
-                }
-                selected = Some((Stencil::UnequalCentralSecond, v, 0.0));
-                break;
-            }
-            let requested2 = 2.0 * requested;
-            let mut yp2 = y + requested2;
-            if yp2 == y || yp2 == yp {
-                yp2 = next_up(yp);
-            }
-            let hp2 = yp2 - y;
-            let plus2 = sample(x, col, yp2, controls, &mut evaluate);
-            if let (Ok(p1), Ok(p2)) = (&plus, &plus2) {
-                let mut v = vec![0.0; rows];
-                for r in 0..rows {
-                    v[r] = -(hp + hp2) / (hp * hp2) * scaled_base[r]
-                        + hp2 / (hp * (hp2 - hp)) * p1[r]
-                        - hp / (hp2 * (hp2 - hp)) * p2[r];
-                }
-                selected = Some((Stencil::ForwardSecond, v, 0.0));
-                break;
-            }
-            let mut ym2 = y - requested2;
-            if ym2 == y || ym2 == ym {
-                ym2 = next_down(ym);
-            }
-            let hm2 = y - ym2;
-            let minus2 = sample(x, col, ym2, controls, &mut evaluate);
-            if let (Ok(n1), Ok(n2)) = (&minus, &minus2) {
-                let mut v = vec![0.0; rows];
-                for r in 0..rows {
-                    v[r] = (hm + hm2) / (hm * hm2) * scaled_base[r]
-                        - hm2 / (hm * (hm2 - hm)) * n1[r]
-                        + hm / (hm2 * (hm2 - hm)) * n2[r];
-                }
-                selected = Some((Stencil::BackwardSecond, v, 0.0));
-                break;
-            }
         }
-        let (stencil, column, cancellation) = selected.ok_or_else(|| {
+        let (stencil, column, cancellation) = candidates.first().cloned().ok_or_else(|| {
             ResearchError::new("fd-no-admissible-stencil", format!("column {col}"))
         })?;
         if column.iter().any(|v| !v.is_finite()) {
@@ -234,14 +362,28 @@ where
                 format!("column {col}"),
             ));
         }
-        let magnitude = column.iter().fold(0.0_f64, |a, v| a.max(v.abs()));
-        if magnitude < c.cancellation_limit {
+        if cancellation < c.cancellation_limit {
             return Err(ResearchError::new(
                 "fd-cancellation-v1",
                 format!("column {col}"),
             ));
         }
-        let sensitivity = 0.0;
+        let alternate = candidates.get(1).ok_or_else(|| {
+            ResearchError::new("fd-step-sensitivity-missing-v1", format!("column {col}"))
+        })?;
+        let difference = column
+            .iter()
+            .zip(&alternate.1)
+            .fold(0.0_f64, |a, (x, y)| a.max((x - y).abs()));
+        let scale = column
+            .iter()
+            .chain(alternate.1.iter())
+            .fold(0.0_f64, |a, v| a.max(v.abs()));
+        let sensitivity = if scale == 0.0 {
+            0.0
+        } else {
+            difference / scale
+        };
         if sensitivity > c.sensitivity_limit {
             return Err(ResearchError::new(
                 "fd-step-sensitivity-v1",
@@ -253,14 +395,21 @@ where
         }
         evidence.push(ColumnEvidence {
             column: col,
+            semantic_id: c.semantic_id.clone(),
+            base_bits: x[col].to_bits(),
             base_scaled: y,
             absolute_component: ac,
             relative_component: rc,
             ulp_component: uc,
             stencil,
+            formal_order: 2,
             attempts,
             cancellation_metric: cancellation,
             sensitivity_metric: sensitivity,
+            column_values: column,
+            evaluation_count,
+            cancellation_contract: "fd-cancellation-weighted-ratio-v1",
+            sensitivity_contract: "fd-step-sensitivity-relative-inf-v1",
         });
     }
     Ok(DenseJacobian {
@@ -327,6 +476,16 @@ where
         || residual_scales.len() != jac.rows
         || !tau.is_finite()
         || tau <= 0.0
+        || x.iter()
+            .chain(direction)
+            .chain(unknown_scales)
+            .chain(residual_scales)
+            .any(|v| !v.is_finite())
+        || unknown_scales
+            .iter()
+            .chain(residual_scales)
+            .any(|v| *v <= 0.0)
+        || jac.data.iter().any(|v| !v.is_finite())
     {
         return Err(ResearchError::new(
             "invalid-fd-control-v1",
@@ -347,6 +506,12 @@ where
             "directional residual length mismatch",
         ));
     }
+    if rp.iter().chain(&rm).any(|v| !v.is_finite()) {
+        return Err(ResearchError::new(
+            "fd-nonfinite-directional-sample-v1",
+            "directional residual is nonfinite",
+        ));
+    }
     let mut fd = vec![0.0; jac.rows];
     let mut product = vec![0.0; jac.rows];
     let mut error = 0.0_f64;
@@ -356,6 +521,12 @@ where
             product[r] += jac.data[r * jac.columns + c] * direction[c];
         }
         error = error.max((fd[r] - product[r]).abs());
+    }
+    if fd.iter().chain(&product).any(|v| !v.is_finite()) || !error.is_finite() {
+        return Err(ResearchError::new(
+            "fd-nonfinite-directional-column-v1",
+            "directional result is nonfinite",
+        ));
     }
     Ok(DirectionalVerification {
         tau,
