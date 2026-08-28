@@ -8,6 +8,17 @@ Review baseline: `37512cece6447f014d005237d4d262571209353e`
 
 Review branch: `planning/h-discrete-invariant-specification`
 
+Correction baseline: `0aedef35f4e302d0fe9999c4418bb5ed5d356415`
+
+Correction branch: `planning/h-discrete-spec-corrections`
+
+Controlling independent evidence:
+[Review C](../reviews/review-c-h-discrete-numerics.md). The six required corrections
+are traced in the
+[audit correction record](h-discrete-audit-correction-record.md). Their specification
+status is corrected-pending-verification; this edited readiness review does not perform
+the independent closure review.
+
 This review asks one bounded question:
 
 > Can Candidate H be discretized sufficiently precisely to authorize planning a
@@ -63,8 +74,8 @@ The discrete specification is divided by responsibility:
    interpolation, boundary behavior, energy, pressure nullspace, material and pigment
    semantics, recovery, and diagnostic-only bounds.
 2. [Time coupling and solves](h-time-coupling-and-solves.md) fixes exact time levels,
-   compares four schedules, selects the reference correctness schedule, defines block
-   residuals and all-or-nothing failure, and states determinism obligations.
+   compares four schedules, retains the corrected reference schedule, defines its square
+   bordered residual and all-or-nothing failure, and states determinism obligations.
 3. [Invariants and gates](h-discrete-invariants-and-gates.md) gives the equation-level
    conservation, compatibility, gauge, fixed-gap energy, and moving-gap work
    demonstrations and defines normalized diagnostics.
@@ -122,11 +133,11 @@ to bound analogies, not to replace specialist review of the new derivation.
 | 4. Adjoint/SBP relation | The exact identity $\langle u,D_hX\rangle_C=-\langle G_hu,X\rangle_F$ is derived face by face and is used, not merely cited, in the energy proof. | **PROJECT-ORIGINAL** specialization; sufficiently precise. |
 | 5. Face interpolation | Arithmetic $b$ and $\phi$, positive harmonic $K=b^3/(12\eta)$ and $\beta=bM$, and declared carrier-flux/upwind pigment rules are fixed. Alternatives are separate sensitivity methods, not silent substitutions. | **PROJECT-ORIGINAL**; sufficiently precise for a reference method. |
 | 6. Closed wall, ghosts, corners | Normal $F,j,F_i,H_{ik}$ are exactly zero. Neutral scalar ghosts copy the adjacent cell only where a stencil needs them; pressure ghosts enforce the combined Darcy Neumann condition. Corners apply two independent normal conditions and have no diagonal flux. | **PROJECT-ORIGINAL**; sufficiently precise. |
-| 7. Pressure nullspace and compatibility | The pressure equation, necessary and sufficient discrete compatibility $\mathcal I_h(\delta_tb)=0$, mean-zero gauge, projected-solve prohibition for incompatible input, and raw compatibility failure record are explicit. | **PROJECT-ORIGINAL**; sufficiently precise. |
+| 7. Pressure nullspace and compatibility | A canonical stored $\Delta V$ record has a deterministic exact zero-sum certificate; the $3N+1$ residual uses all continuity rows plus a bordered mean-zero gauge multiplier. Certified compatibility proves $\lambda_p=0$. | **EXACT PROJECT ALGEBRA** plus a floating-point construction obligation; corrected pending independent verification. |
 | 8. Exchange and pigment sources | $S_0=-S_1$ cellwise; accepted source amounts enter phase and reduced-work ledgers. Pigment sources use their own conservative cell ledger and cannot be inferred from a phase source without a declared transfer law. | **PROJECT-ORIGINAL**; sufficiently precise. |
 | 9. Recovery under changing $b$ | Evolve $q_1$, then define $q_0=b-q_1$ and $\phi=q_1/b$ from the same accepted endpoint arrays. No separate phase-fraction remap occurs. | **PROJECT-ORIGINAL**; sufficiently precise. |
-| 10. Bound violations | Phase, carrier support, and pigment bounds are diagnostics on the unaltered candidate state. Silent clipping is prohibited; any future conservative limiter is a new documented method with a transfer and energy ledger. | **PROJECT-ORIGINAL**; sufficiently precise. A bound proof remains **UNRESOLVED**. |
-| 11. Residuals and failure | Every physical block has a dimensionless term-scaled residual; all must pass. Tolerance calibration, iteration/retry ceilings, stagnation, nonfinite handling, and atomic rollback are specified without inventing a precision-dependent universal number. | **PROJECT-ORIGINAL**; sufficiently precise for planning, with numerical thresholds intentionally **UNRESOLVED** until precision/oracle studies. |
+| 10. Bound violations | Phase bounds remain diagnostics for phase-only runs. Pigment-enabled runs impose a pre-assembly fixed-support domain: active carriers exceed a calibrated floor; persistent-zero cells eliminate zero amount rows and have zero incident carrier flux/source; transitions and invalid carriers reject atomically. Silent clipping remains prohibited. | **PROJECT-ORIGINAL** bounded correction; support-changing pigment transport remains **UNRESOLVED**. |
+| 11. Residuals and failure | Schedule R is the explicit square residual $(R_\mu,R_q,R_b^V,R_g)$ for $(q_1^{n+1},\overline\mu^Q,p,\lambda_p)$, with integrated continuity units, term-scaled norms, derived face residuals, coefficient domain, finite limits, quadrature failure, and atomic rollback. | **PROJECT-ORIGINAL**; mathematically specified, with numerical thresholds and solver choice intentionally **UNRESOLVED**. |
 | 12. Determinism | Traversal, cell averaging, trace integration, ties, reductions, initial guesses, iteration/retry policy, seeds, and conservative grid restriction are controlled. Bitwise and diagnostic reproducibility are distinguished. | **PROJECT-ORIGINAL**; sufficiently precise. |
 
 The accepted starting layout is simpler than a fully staggered pressure/velocity grid
@@ -151,6 +162,12 @@ $$
 \delta_tq_1+D_h(\widehat\phi^mF^m+j^m)=S_1^m.
 $$
 
+Every interval first supplies the canonical stored certificate
+
+$$
+\sum_C\Delta V_C=0.
+$$
+
 Summing the first equation eliminates every interior face once with each orientation and
 every perimeter face is zero. Therefore
 
@@ -158,11 +175,18 @@ $$
 \mathcal I_h(b^{n+1})=\mathcal I_h(b^n)
 $$
 
-is necessary. On the connected rectangle, the mean-zero pressure solve is sufficient
-once this compatibility and positive $K_f$ hold. The input admission gate tests the
-prescribed endpoint arrays before solving and forbids subtracting a mean from an
-incompatible right-hand side. This is **PROJECT-ORIGINAL** and algebraically complete
-for the declared grid.
+is necessary. The corrected nonlinear representation stores
+
+$$
+x=(q_1^{n+1},\overline\mu^Q,p,\lambda_p)\in\mathbb R^{3N+1}
+$$
+
+and solves $N$ chemical, $N$ phase, $N$ bordered-continuity, and one gauge equation.
+Multiplying the bordered pressure block by the area weights proves
+$\lambda_p|\Omega|=0$ for the certified trace. No row is dropped and no mean is
+subtracted inside the pressure solve. This is **EXACT PROJECT ALGEBRA** conditional on
+the stored certificate; finite-arithmetic construction and residual closure remain
+evidence to verify.
 
 ### 5.2 Phase closure and inventories
 
@@ -183,71 +207,94 @@ paired flux cancellation.
 ### 5.3 Pigment carrier consistency
 
 Each pigment amount $a_{ik}$ is updated in conservative form with one complete face
-flux $H_{ik}$. Its advective component is a concentration reconstruction multiplied by
-the already accepted complete carrier phase flux $F_i$; its diffusive component is also
-one antisymmetric face value. Thus the pigment sum changes only by the declared pigment
-source. A pigment scheme that uses total $F$ or only $\widehat\phi_iF$ while omitting the
-carrier's phase-diffusive flux fails the carrier-consistency diagnostic. This is
-**PROJECT-ORIGINAL**; positivity near a vanishing carrier remains a diagnostic and a
-specialist issue.
+flux $H_{ik}$ on a fixed admitted active carrier set. Persistent-zero carrier cells have
+$q_i=a_{ik}=0$, zero source and incident carrier/pigment flux, and an eliminated hard
+zero row. Active carriers remain above a calibrated positive floor at both endpoints;
+support transitions, near-zero/negative carriers, unsupported amounts, and absent-
+carrier injection reject before quotient or matrix assembly. Summing the active
+balances therefore changes pigment only by the declared active-cell source. A pigment
+scheme that omits the carrier's phase-diffusive flux still fails carrier consistency.
+This is a **PROJECT-ORIGINAL** bounded rule; conservative support-changing transport
+remains unresolved.
 
 ### 5.4 Fixed-gap energy
 
-For fixed $b$, zero sources, and no external body-force power, the AVF chain rule,
-summation by parts, identical face interpolation, Darcy relation, and
-$j=-\beta G_h\overline\mu$ give
+For fixed $b$, zero sources, and no external body-force power, the closed quartic
+divided difference $\mathcal D_W$, midpoint quadratic-gradient derivative, summation by
+parts, identical face interpolation, Darcy relation, and
+$j=-\beta G_h\overline\mu^{\rm fg}$ give
 
 $$
 E_h^{n+1}-E_h^n
 =-\Delta t_n\left(
 \|F^m\|_{K^{-1},F}^2
-+\|G_h\overline\mu^m\|_{\beta,F}^2
++\|G_h\overline\mu^{\rm fg}\|_{\beta,F}^2
 \right)\le0.
 $$
 
-This is a **PROJECT-ORIGINAL** finite-dimensional derivation. It reduces to the same
-narrow physical dissipation structure as established fixed-domain CHHS schemes, but it
-is not presented as their theorem or as a proof of nonlinear solvability.
+The bulk and gradient chain steps are exact polynomial/quadratic identities over the
+reals; no line quadrature is used in this branch. Floating roundoff and equation defects
+remain measured and the monotonicity gate is sign aware. This is a **PROJECT-ORIGINAL**
+finite-dimensional derivation. It reduces to the same narrow physical dissipation
+structure as established fixed-domain CHHS schemes, but it is not presented as their
+theorem or as a proof of nonlinear solvability.
 
 ### 5.5 Moving-gap work
 
-The two-variable AVF derivatives satisfy the exact finite-dimensional chain rule
+For moving gap, the realized two-variable derivatives use deterministic composite
+eight-node Gauss--Legendre quadrature with panel doubling and a finite failure cap. The
+rational line integrals are not claimed exact. Their signed chain defect is
 
 $$
-E_h(b^{n+1},q_1^{n+1})-E_h(b^n,q_1^n)
-=\Delta t_n\left[
-\langle\overline\chi_b^m,\delta_tb\rangle_C
-+\langle\overline\mu^m,\delta_tq_1\rangle_C
-\right].
+\delta_{\rm chain}^Q
+=E_h^{n+1}-E_h^n
+-\langle\overline\mu^Q,\Delta q_1\rangle_C
+-\langle\overline\chi_b^Q,\Delta b^n\rangle_C.
 $$
 
-Using both balances and the Darcy law yields the declared reduced-model ledger:
+Using both balances and the Darcy law yields the defect-inclusive reduced-model ledger:
 
 $$
 \begin{aligned}
 E_h^{n+1}-E_h^n
 ={}&-\Delta t_n\|F^m\|_{K^{-1},F}^2
--\Delta t_n\|G_h\overline\mu^m\|_{\beta,F}^2\\
+-\Delta t_n\|G_h\overline\mu^Q\|_{\beta,F}^2\\
 &+\Delta t_n\langle f^m,F^m\rangle_F
-+\Delta t_n\langle\overline\mu^m,S_1^m\rangle_C\\
-&+\Delta t_n\langle\overline\chi_b^m-p^m,\delta_tb\rangle_C.
++\Delta t_n\langle\overline\mu^Q,S_1^m\rangle_C\\
+&+\Delta t_n\langle\overline\chi_b^Q-p^m,\delta_tb\rangle_C
++\delta_{\rm chain}^Q.
 \end{aligned}
 $$
 
-The last term is formal reduced-model moving-gap work. It is not top/bottom traction or
-an actuator law, and energy need not decrease during actuation. Exactness here means
-exact algebra for a converged discrete step; a realized solver must report the chain,
-equation, and total ledger defects separately. This identity is **PROJECT-ORIGINAL** and
-is the main item requiring independent specialist criticism.
+The $\langle\overline\chi_b^Q-p,\delta_tb\rangle_C$ term is formal reduced-model
+moving-gap work. It is not top/bottom traction or an actuator law, and energy need not
+decrease during actuation. The defect-inclusive identity is exact by definition for
+solved quadrature equations; it is not an exact AVF chain claim when
+$\delta_{\rm chain}^Q\ne0$. Raw and defect-corrected budgets remain separate. This
+construction is **PROJECT-ORIGINAL** and remains subject to independent closure
+verification.
+
+Potential is fixed throughout every Schedule R step. A potential change occurs only at
+a between-step control boundary with state frozen and records
+
+$$
+\Delta\mathcal W_\Phi
+=\langle\rho_0b+\Delta\rho q_1,\Phi^+-\Phi^-\rangle_C.
+$$
+
+It is not folded into gap or source work. A density-matched common potential remains a
+relative-transport null after this common control-energy offset is accounted for.
 
 ### 5.6 Gauge invariance and boundary power
 
-Adding a constant to $p$ leaves $G_hp$, $F$, phase transport, and pigment transport
+The bordered construction retains all continuity rows and imposes
+$\mathbf1^TM_Cp=0$. Exact compatibility proves $\lambda_p=0$. Adding a constant to a
+diagnostic copy of $p$ leaves $G_hp$, $F$, phase transport, and pigment transport
 unchanged. The work change is
-$-c\Delta t_n\mathcal I_h(\delta_tb)=0$ for an admitted history. Closed boundary fluxes
-also eliminate all perimeter terms in summation by parts. Gauge invariance therefore
-depends on the same compatibility gate and is not an independent assumption. This is a
-**PROJECT-ORIGINAL** derivation.
+$-c\Delta t_n\mathcal I_h(\delta_tb)=0$ for the certified history. Closed boundary
+fluxes also eliminate all perimeter terms in summation by parts. Gauge invariance
+therefore depends on the exact certificate, not a compatibility tolerance. This is an
+**EXACT PROJECT ALGEBRA** derivation whose floating realization remains to verify.
 
 ## 6. Time-schedule comparison and disposition
 
@@ -256,7 +303,7 @@ depends on the same compatibility gate and is not an independent assumption. Thi
 | C: coupled nonlinear convex split | Published analogues establish method-specific fixed-domain mass/energy results; the packet's displayed coupled form retains the cancellation | Adding $b^n,b^{n+1}$ does not supply a convexity inequality in both $(b,q_1)$ | Yes in the displayed coupled form | One nonlinear $q_1,\mu,p$ block; pigment after acceptance | Retain as the fixed-gap comparator; do not claim the moving-gap work law. |
 | D: pressure-decoupled energy-law-preserving family | Han and Han--Wang establish modified laws for their fixed-domain perturbed/intermediate systems | Phase-first and pressure-corrected fluxes differ; their proofs do not cover prescribed local $b$ | No after the displayed split unless the method is recoupled | Nonlinear phase block plus pressure block; method-specific auxiliaries | Reject as the moving-gap reference. Recoupling removes the claimed decoupling benefit and requires a new derivation. |
 | S: stabilized semi-implicit | The cited stabilized CH precedent is narrower; the packet exposes a capillary lag residual for full H | Can enforce exact gap continuity but does not eliminate the lag/work defect | Yes | Pressure block then linear mixed phase block; pigment after acceptance | Retain only as a future cost hypothesis measured against R; no energy guarantee. |
-| R: monolithic AVF discrete gradient | Exact project fixed-gap decay for a converged step | Uses a joint $(b,q_1)$ discrete gradient and the same midpoint $F$ in both balances | Yes, identically | One nonlinear $q_1,\overline\mu,p$ block; pigment after atomic phase acceptance | Select as the reference correctness schedule for disposable implementation planning. |
+| R: monolithic AVF discrete gradient | Exact project fixed-gap decay for a converged step using the analytic quartic derivative | Uses quadrature joint derivatives, an explicit signed chain defect, and the same midpoint $F$ in both balances | Yes, identically | One square nonlinear $(q_1,\overline\mu^Q,p,\lambda_p)$ block; fixed-support pigment after atomic phase acceptance | Retain as the reference correctness schedule; independent closure verification remains pending. |
 
 The algebra shows why a projection or fractional-step label is insufficient. If phase
 transport uses $F_A$ and continuity/pressure uses $F_D$, the uncancelled power is
@@ -270,51 +317,54 @@ which is not generally zero. Schedule R removes the mismatch by identity, not by
 assumption about solver ordering.
 
 The specification does not prove that the nonlinear R block has a solution for every
-admitted input or that an economical nonlinear algorithm exists. Those are numerical
-research questions. They do not prevent planning a disposable realization whose first
-job is to test solvability, residual closure, and refinement behavior.
+admitted input or that an economical nonlinear algorithm exists. Those remain numerical
+research questions. Review C found them bounded empirical risks, but this correction
+task does not independently verify closure or authorize planning a realization.
 
 ## 7. Demonstration coverage
 
 | Mandatory demonstration | Where audited | Finding |
 | --- | --- | --- |
-| Global gap-volume compatibility | [Invariant 1](h-discrete-invariants-and-gates.md#1-global-gap-volume-compatibility) | Exact algebra; incompatible histories rejected before pressure solve. |
-| Exact moving-gap continuity | [Invariant 2](h-discrete-invariants-and-gates.md#2-exact-local-moving-gap-continuity) | One accepted $F$ and a normalized cellwise residual are required. |
+| Global gap-volume compatibility | [Invariant 1](h-discrete-invariants-and-gates.md#1-global-gap-volume-compatibility) | Certified stored increments sum exactly under the pressure reduction; balancing is provenance-visible and re-admitted. |
+| Exact moving-gap continuity | [Invariant 2](h-discrete-invariants-and-gates.md#2-exact-local-moving-gap-continuity) | One accepted $F$, a zero bordered multiplier, and a normalized cellwise residual are required. |
 | $q_0+q_1=b$ | [Invariant 3](h-discrete-invariants-and-gates.md#3-summed-phase-closure-by-construction) | By construction at accepted endpoints; roundoff defect reported. |
 | Per-phase inventory | [Invariant 4](h-discrete-invariants-and-gates.md#4-per-phase-inventory-and-conservative-exchange) | Exact face cancellation; no-source and source-corrected ledgers supplied. |
 | Conservative exchange | [Invariant 4](h-discrete-invariants-and-gates.md#4-per-phase-inventory-and-conservative-exchange) | Cellwise $S_0=-S_1$ plus source work ledger. |
-| Pigment inventory/carrier | [Invariant 6](h-discrete-invariants-and-gates.md#6-pigment-inventory-and-carrier-consistency) | Complete carrier phase flux is mandatory; support violations cannot be clipped. |
+| Pigment inventory/carrier | [Invariant 6](h-discrete-invariants-and-gates.md#6-pigment-inventory-and-carrier-consistency) | Complete carrier flux on a fixed active set is mandatory; invalid/support-changing cells reject before assembly. |
 | Zero perimeter contribution | [Invariant 7](h-discrete-invariants-and-gates.md#7-zero-boundary-contribution) | Exact for the declared zero-normal boundary arrays. |
-| Pressure solvability/gauge | [Invariant 8](h-discrete-invariants-and-gates.md#8-pressure-solvability-and-gauge-invariance) | Mean compatibility and mean-zero gauge explicit; shifted-gauge comparison required. |
-| Fixed-gap free-energy decay | [Invariant 9](h-discrete-invariants-and-gates.md#9-fixed-gap-energy-decay) | Guaranteed algebraically only for a converged R step under the stated no-source/no-power conditions. |
-| Moving-gap work residual | [Invariant 10](h-discrete-invariants-and-gates.md#10-moving-gap-energywork-residual) | Signed step and cumulative residuals defined; no monotonicity claim. |
+| Pressure solvability/gauge | [Invariant 8](h-discrete-invariants-and-gates.md#8-pressure-solvability-and-gauge-invariance) | The bordered $3N+1$ system retains all rows; exact certificate implies $\lambda_p=0$ and gauge-independent work. |
+| Fixed-gap free-energy decay | [Invariant 9](h-discrete-invariants-and-gates.md#9-fixed-gap-energy-decay) | Exact project algebra uses the analytic quartic derivative; floating monotonicity is sign-gated. |
+| Moving-gap work residual | [Invariant 10](h-discrete-invariants-and-gates.md#10-moving-gap-energywork-residual) | Raw and defect-corrected budgets plus signed quadrature defect are separate; no monotonicity or exact-chain claim. |
 | Fixed-gap narrower reduction | [Invariant 11](h-discrete-invariants-and-gates.md#11-fixed-gap-reduction) | Removes gap work and compatibility forcing and returns the narrower CHHS structure. |
+| Independent consistency/order | [Invariant 17](h-discrete-invariants-and-gates.md#17-independent-manufactured-solution-gate) | Analytic nonconstant moving-gap fields and independently derived source/force data test phase, pressure, flux, chemical, and continuity error. |
 
-The required tests are all instantiated in the [reference test
-specification](h-reference-test-specification.md). The suite adds gauge-shift and sharp-
-history rejection tests because those are failure modes of the same compatibility/work
-claims. Test grids and time steps are reproducible fixture coordinates, not accuracy,
-performance, or minimum-resolution claims.
+The 18 required tests are instantiated in the [reference test
+specification](h-reference-test-specification.md). Test 18 supplies a continuum
+manufactured oracle independent of the candidate stencils; it complements rather than
+replaces exact discrete-identity tests. Test grids and time steps are reproducible
+fixture coordinates, not measured accuracy, performance, or minimum-resolution claims.
 
 Thresholds deliberately remain procedure-defined rather than numeric. Arithmetic,
 nonlinear algorithm, and a possible double-precision CPU oracle have not been selected.
-The first implementation plan must calibrate solve thresholds by tolerance tightening,
-separate solver error from discretization change, freeze the resulting gate version,
-and then evaluate untouched traces. A desired visual outcome cannot set a tolerance.
+Any future plan would have to calibrate solve and quadrature thresholds by independent
+tolerance tightening, separate solver/quadrature error from discretization change,
+freeze the resulting gate version, and then evaluate untouched traces. A desired visual
+outcome cannot set a tolerance.
 
 ## 8. Remaining unresolved questions and blockers
 
-The following issues remain **UNRESOLVED**, but do not make the discrete contract
-ambiguous enough to block bounded implementation planning:
+The following issues remain **UNRESOLVED** empirical risks after the bounded
+specification corrections. Review C did not classify them as mathematical blockers,
+but independent correction closure has not yet confirmed that disposition:
 
 - existence, uniqueness, and practical convergence of the nonlinear schedule R solve
   for the admitted gap/parameter envelope;
-- robust numerical quadrature or analytic evaluation of the joint AVF line integral
-  while preserving its chain defect below the registered solve threshold;
+- whether deterministic panel-doubled moving-gap quadrature can keep its explicitly
+  reported chain defect below the registered gate throughout the admitted regime;
 - a pointwise phase or pigment bound proof; violations remain reportable failures, and
   no limiter is authorized;
-- conditioning as a carrier amount tends toward zero and the associated supported-
-  concentration reconstruction;
+- conditioning above the fixed-support pigment floor and the absence of a conservative
+  support-changing pigment method;
 - evidence-based gap amplitude, slope, rate, and coefficient-contrast limits inside the
   continuum audit's shallow/slow regime;
 - calibrated residual, conservation, work, and refinement thresholds after arithmetic
@@ -324,10 +374,11 @@ ambiguous enough to block bounded implementation planning:
 - GPU feasibility of global variable-coefficient and nonlinear solves on the one
   eventually named target, without selecting storage formats or forecasting speed.
 
-These are implementation-plan experiments or specialist questions, not holes filled by
-assertion. A disposable implementation must stop or report “not resolved” when a gate
-fails. It cannot compensate with clipping, undocumented force laws, visual tuning, or a
-switch to Candidate M.
+These are possible future experiments or specialist questions, not holes filled by
+assertion. This correction task does not authorize those experiments. Any later
+authorized realization must stop or report “not resolved” when a gate fails and cannot
+compensate with clipping, undocumented force laws, visual tuning, or a switch to
+Candidate M.
 
 Physical questions already outside the continuum closure also remain outside the
 discrete result: top/bottom wetting, transverse curvature, hysteresis, vertical motion,
@@ -337,38 +388,40 @@ resolution, continuum physics, optics, controls, or artistic direction.
 
 ## 9. Questions for specialist criticism
 
-1. Does the finite-dimensional $E_h(b,q_1)$ and its joint AVF derivative remain regular
-   on the entire proposed admission set $b>0$, or must the plan add a stronger
-   state-domain guard before solving?
-2. What line-quadrature/evaluation strategy can preserve the AVF chain identity for the
-   polynomial and gradient terms without making the reference oracle circular?
+1. Does the finite-dimensional $E_h(b,q_1)$ and its quadrature derivative remain
+   adequately conditioned on the declared $b\ge b_{\min}$ and coefficient domain, or
+   is a stronger empirical admission guard required?
+2. Does the fixed-panel square residual plus deterministic panel-doubling/re-solve
+   sequence expose the moving-gap chain defect without introducing a discontinuous or
+   circular nonlinear target?
 3. Are harmonic $K_f$ and $\beta_f$ with arithmetic $b^m,\phi^m$ the best reference
    transmissibilities for discontinuous viscosity/mobility, or should an alternative be
    tested as a separately named method while retaining symmetry and positivity?
-4. Is the complete-carrier pigment flux well posed enough near $q_i=0$ for a diagnostic-
-   only bound policy, or does implementation planning need a conservative, explicitly
-   energy-neutral support treatment before pigment tests can run?
-5. Which nonlinear globalization and mean-zero block preconditioning strategies can
-   preserve the coupled residual semantics without hiding compatibility error?
-6. What double-precision CPU oracle, manufactured solution, or independent symbolic
-   residual is sufficient to calibrate the chain/work gate without implementing a
-   second undocumented model?
+4. Is the fixed-support pigment rejection boundary adequate for a first research slice,
+   and what separately reviewed conservative method would be required before carrier
+   support may change?
+5. Which nonlinear globalization and bordered-block preconditioning strategies can
+   preserve all $3N+1$ residual components without hiding $\lambda_p$ or compatibility
+   error?
+6. Is Test 18's independently generated continuum oracle sufficient to separate
+   sign/index/time-level defects from solver, quadrature, spatial, and temporal error?
 7. Which nondimensional admission limits on gap amplitude, slope, and rate follow from
    the continuum asymptotics, and which must remain empirical failure boundaries?
 
 ## 10. Readiness basis
 
-The packet is precise enough to plan one disposable low-resolution research backend
-because it fixes the state, topology, every conservation-relevant flux, boundary and
-gauge behavior, time levels, dependency graph, residual/failure semantics, and
-deterministic evidence bundle. It also provides algebraic demonstrations for the claims
-that must precede code and a test suite capable of falsifying their realization.
+The bounded corrections now specify the state, certified trace, square bordered
+residual, fixed-gap discrete derivative, moving-gap chain-defect accounting,
+fixed-potential ordering, zero/invalid-carrier failure boundary, and independent
+manufactured fixture. The
+[correction record](h-discrete-audit-correction-record.md) maps each change back to
+Review C.
 
-Authorization remains narrow. A subsequent plan may propose a disposable implementation
-of schedule R and, optionally, a double-precision CPU oracle. It may not treat this
-review as implementation authorization, a passing numerical result, a visual verdict,
-a performance forecast, an H/M comparison, or a production-solver ADR.
+This document does not independently verify that the edits close Review C's findings.
+No disposable implementation plan, CPU/GPU realization, arithmetic choice, visual
+evaluation, performance forecast, H/M comparison, or production-solver ADR is
+authorized until a separate closure review accepts the corrected packet.
 
 ## Conclusion
 
-**Ready for disposable H implementation planning.**
+**Bounded corrections incorporated; independent closure verification pending.**

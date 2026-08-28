@@ -46,22 +46,26 @@ envelope.
 Exit: the [discrete packet](research/numerics/h-discrete-state-and-operators.md) fixes a
 reference finite-volume state, operators, schedule, conservation/work demonstrations,
 failure semantics, and reproducible tests. The
-[readiness review](research/numerics/h-discrete-readiness-review.md) concludes **Ready
-for disposable H implementation planning.** It selects the monolithic AVF
-discrete-gradient schedule only as the moving-gap correctness reference; it does not
-select implementation precision, GPU storage, a solver library, performance, or a
-production method. Stage 2 is complete. Its result authorizes a bounded Stage 3 plan,
-not backend implementation by this documentation branch.
+[independent numerical audit](research/reviews/review-c-h-discrete-numerics.md) required
+six bounded corrections, traced by the
+[correction record](research/numerics/h-discrete-audit-correction-record.md). The edited
+[readiness review](research/numerics/h-discrete-readiness-review.md) now records:
+**Bounded corrections incorporated; independent closure verification pending.** The
+monolithic AVF/discrete-gradient schedule remains only the corrected moving-gap
+reference; no implementation precision, GPU storage, solver library, performance, or
+production method is selected. Stage 2 closure and a bounded Stage 3 plan remain
+unauthorized until independent verification accepts the corrections.
 
 ## 3 — Disposable low-resolution Candidate H backend
 
-Entry: the H discrete-invariant specification is accepted and a bounded implementation
-plan identifies every required diagnostic. Implement only a disposable low-resolution H
+Entry: the H discrete-invariant specification is independently accepted and a bounded
+implementation plan identifies every required diagnostic. Implement only a disposable low-resolution H
 research prototype behind `SimulationBackend`. Rendering consumes representations and
 never input events or simulation mutation. Keep evolving fields GPU-resident; readbacks
 require explicit diagnostic/export rationale. Design and validate one named GPU first.
-The accepted discrete specification satisfies the first entry condition; the bounded
-implementation plan and separate authorization remain outstanding.
+The corrected discrete specification has not yet satisfied the independent-acceptance
+entry condition; the bounded implementation plan and separate authorization remain
+outstanding.
 
 Exit: complete raw evidence packages for the accepted traces. Shader compilation,
 mock execution, frame presentation, or attractive output alone is not solver evidence

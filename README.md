@@ -60,9 +60,12 @@ research backend. The discrete packet now fixes its
 [time coupling](docs/research/numerics/h-time-coupling-and-solves.md),
 [invariants and gates](docs/research/numerics/h-discrete-invariants-and-gates.md), and
 [reference tests](docs/research/numerics/h-reference-test-specification.md). Its
-[readiness review](docs/research/numerics/h-discrete-readiness-review.md) concludes
-**Ready for disposable H implementation planning.** That conclusion authorizes a
-bounded plan, not implementation, a numerical result, or production selection. The H/M
+[independent numerical audit](docs/research/reviews/review-c-h-discrete-numerics.md)
+required six bounded corrections. The corrected
+[readiness review](docs/research/numerics/h-discrete-readiness-review.md) and
+[correction record](docs/research/numerics/h-discrete-audit-correction-record.md) now
+state: **Bounded corrections incorporated; independent closure verification pending.**
+No disposable implementation plan is authorized by this correction branch. The H/M
 comparison protocol remains deferred while M is not continuum-ready; production
 implementation remains frozen pending later numerical, optical/performer, and
 production-ADR gates.
