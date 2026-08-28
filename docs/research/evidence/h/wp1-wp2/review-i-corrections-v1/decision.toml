@@ -1,0 +1,28 @@
+schema = "dlll.h-evidence-decision.v1"
+gate = "wp1-wp2-review-i-correction-loop-1"
+implementation_sha = "5ce84fced438a84721a60cba3404a82c3601bff7"
+supersedes = "../review-h-corrections-v1/decision.toml"
+disposition = "pending-independent-closure-review"
+gpu_evaluated = false
+benchmark_claim = false
+
+[validation]
+just_validate = "pass"
+focused_parallel = "pass"
+focused_serial = "pass"
+workspace_all_targets = "pass"
+clippy_warnings_denied = "pass"
+documentation_tests = "pass"
+
+[run_card]
+sha256 = "96836c6bb111745a16e17fc8fef219fc9ba93ead2f432e23219b84dfb4af9adb"
+
+[[artifacts]]
+path = "crates/liquid-light-h-research/src/contract.rs"
+sha256 = "93c903b5af65901c9721e7853d783774075a0809736bbc97d2d9c8cd366b0931"
+[[artifacts]]
+path = "crates/liquid-light-h-research/src/jacobian_cpu.rs"
+sha256 = "17841315f891868e7d22cd9e49fac0899bbee68e4693a2849b7460274e0ed3b3"
+[[artifacts]]
+path = "crates/liquid-light-h-research/src/residual_cpu.rs"
+sha256 = "ac964779a14b89298f1d5ab4ce03b924ee1ec8a0b4054bbbfc681f5a697acf59"
