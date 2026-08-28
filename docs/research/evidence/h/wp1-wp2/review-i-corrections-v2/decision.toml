@@ -1,0 +1,17 @@
+schema = "dlll.h-evidence-decision.v1"
+gate = "wp1-wp2-review-i-correction-loop-2"
+implementation_sha = "3f66c29199ca32e52adb394c3692a1fe85404d39"
+disposition = "pending-final-independent-closure-review"
+correction_loop = 2
+maximum_correction_loops = 2
+gpu_evaluated = false
+benchmark_claim = false
+
+[validation]
+just_validate = "pass"
+focused_parallel = "pass"
+focused_serial = "pass"
+
+[[artifacts]]
+path = "crates/liquid-light-h-research/src/jacobian_cpu.rs"
+sha256 = "3baa1beb8254868b63697cb297f727b3875336a4023781151e2deebc8eb5084f"
