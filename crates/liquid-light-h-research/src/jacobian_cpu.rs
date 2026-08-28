@@ -67,6 +67,10 @@ pub struct AttemptEvidence {
     pub plus2_substituted: bool,
     pub minus2_substituted: bool,
     pub evaluation_order: Vec<&'static str>,
+    pub plus_scaled_residual: Option<Vec<f64>>,
+    pub minus_scaled_residual: Option<Vec<f64>>,
+    pub plus2_scaled_residual: Option<Vec<f64>>,
+    pub minus2_scaled_residual: Option<Vec<f64>>,
 }
 #[derive(Debug, Clone, Serialize)]
 pub struct ColumnEvidence {
@@ -86,6 +90,10 @@ pub struct ColumnEvidence {
     pub evaluation_count: usize,
     pub cancellation_contract: &'static str,
     pub sensitivity_contract: &'static str,
+    pub selected_attempt: usize,
+    pub selected_multiplier: f64,
+    pub sensitivity_attempt: usize,
+    pub sensitivity_multiplier: f64,
 }
 #[derive(Debug, Clone, Serialize)]
 pub struct DenseJacobian {
@@ -94,6 +102,7 @@ pub struct DenseJacobian {
     pub columns: usize,
     pub data: Vec<f64>,
     pub evidence: Vec<ColumnEvidence>,
+    pub evidence_authority: &'static str,
 }
 #[derive(Debug, Clone, Serialize)]
 pub struct DirectionalVerification {
@@ -230,7 +239,7 @@ where
             ));
         }
         let mut attempts = Vec::new();
-        let mut candidates: Vec<(Stencil, Vec<f64>, f64)> = Vec::new();
+        let mut candidates: Vec<(Stencil, Vec<f64>, f64, usize, f64)> = Vec::new();
         let mut evaluation_count = 0;
         for &m in &c.multipliers {
             let requested = m * h_req;
@@ -285,7 +294,7 @@ where
                 } else {
                     numerator_norm / participant_norm
                 };
-                candidates.push((Stencil::UnequalCentralSecond, v, ratio));
+                candidates.push((Stencil::UnequalCentralSecond, v, ratio, attempts.len(), m));
             } else if let (Ok(p1), Ok(p2)) = (&plus, &plus2) {
                 let mut v = vec![0.0; rows];
                 let mut numerator_norm = 0.0_f64;
@@ -307,7 +316,7 @@ where
                 } else {
                     numerator_norm / participant_norm
                 };
-                candidates.push((Stencil::ForwardSecond, v, ratio));
+                candidates.push((Stencil::ForwardSecond, v, ratio, attempts.len(), m));
             } else if let (Ok(n1), Ok(n2)) = (&minus, &minus2) {
                 let mut v = vec![0.0; rows];
                 let mut numerator_norm = 0.0_f64;
@@ -329,7 +338,7 @@ where
                 } else {
                     numerator_norm / participant_norm
                 };
-                candidates.push((Stencil::BackwardSecond, v, ratio));
+                candidates.push((Stencil::BackwardSecond, v, ratio, attempts.len(), m));
             }
             attempts.push(AttemptEvidence {
                 multiplier: m,
@@ -351,11 +360,16 @@ where
                 plus2_substituted,
                 minus2_substituted,
                 evaluation_order: vec!["plus", "minus", "plus-doubled", "minus-doubled"],
+                plus_scaled_residual: plus.as_ref().ok().cloned(),
+                minus_scaled_residual: minus.as_ref().ok().cloned(),
+                plus2_scaled_residual: plus2.as_ref().ok().cloned(),
+                minus2_scaled_residual: minus2.as_ref().ok().cloned(),
             });
         }
-        let (stencil, column, cancellation) = candidates.first().cloned().ok_or_else(|| {
-            ResearchError::new("fd-no-admissible-stencil", format!("column {col}"))
-        })?;
+        let (stencil, column, cancellation, selected_attempt, selected_multiplier) =
+            candidates.first().cloned().ok_or_else(|| {
+                ResearchError::new("fd-no-admissible-stencil", format!("column {col}"))
+            })?;
         if column.iter().any(|v| !v.is_finite()) {
             return Err(ResearchError::new(
                 "fd-nonfinite-column-v1",
@@ -410,6 +424,10 @@ where
             evaluation_count,
             cancellation_contract: "fd-cancellation-weighted-ratio-v1",
             sensitivity_contract: "fd-step-sensitivity-relative-inf-v1",
+            selected_attempt,
+            selected_multiplier,
+            sensitivity_attempt: alternate.3,
+            sensitivity_multiplier: alternate.4,
         });
     }
     Ok(DenseJacobian {
@@ -418,7 +436,22 @@ where
         columns,
         data,
         evidence,
+        evidence_authority: "diagnostic-non-authoritative",
     })
+}
+
+pub fn finite_difference_jacobian_from_card<F>(
+    card: &ResolvedRunCard,
+    x: &[f64],
+    evaluate: F,
+) -> Result<DenseJacobian, ResearchError>
+where
+    F: FnMut(&[f64]) -> Result<Vec<f64>, ResearchError>,
+{
+    let controls = controls_from_card(card);
+    let mut result = finite_difference_jacobian(x, &controls, evaluate)?;
+    result.evidence_authority = "resolved-run-card-authoritative";
+    Ok(result)
 }
 
 fn sample<F>(

@@ -223,6 +223,7 @@ pub struct ProvenanceCard {
 pub struct StepCard {
     pub dt: f64,
     pub b_old: Vec<f64>,
+    pub b_next: Vec<f64>,
     pub delta_v: Vec<f64>,
     pub dependent_cell: usize,
     pub nondependent_order: Vec<usize>,
@@ -316,6 +317,7 @@ pub struct ResolvedRunCard {
     grid: Grid,
     canonical_bytes: Vec<u8>,
     gap: CertifiedGapIncrement,
+    endpoint_gap: Vec<f64>,
 }
 
 impl ResolvedRunCard {
@@ -330,6 +332,9 @@ impl ResolvedRunCard {
     }
     pub fn gap(&self) -> &CertifiedGapIncrement {
         &self.gap
+    }
+    pub fn endpoint_gap(&self) -> &[f64] {
+        &self.endpoint_gap
     }
 }
 
@@ -390,6 +395,7 @@ impl RunCard {
             || card.step.dt <= 0.0
             || card.step.b_old.len() != n
             || card.step.delta_v.len() != n
+            || card.step.b_next.len() != n
             || card.state.q1_old.len() != n
             || card.inputs.potential.len() != n
             || card.inputs.source.len() != n
@@ -404,6 +410,7 @@ impl RunCard {
             ));
         }
         if card.step.b_old.iter().any(|v| !v.is_finite() || *v <= 0.0)
+            || card.step.b_next.iter().any(|v| !v.is_finite() || *v <= 0.0)
             || card
                 .step
                 .delta_v
@@ -449,11 +456,25 @@ impl RunCard {
                 "stored gap values differ from certified construction",
             ));
         }
+        for i in 0..n {
+            let formed = card.step.b_old[i] + card.step.delta_v[i] / grid.cell_area();
+            if !formed.is_finite()
+                || formed <= 0.0
+                || formed.to_bits() != card.step.b_next[i].to_bits()
+            {
+                return Err(ResearchError::new(
+                    "invalid-gap-endpoint-v1",
+                    "stored endpoint differs from the once-formed certified endpoint",
+                ));
+            }
+        }
+        let endpoint_gap = card.step.b_next.clone();
         Ok(ResolvedRunCard {
             card,
             grid,
             canonical_bytes: bytes.to_vec(),
             gap,
+            endpoint_gap,
         })
     }
 }

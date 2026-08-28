@@ -13,6 +13,7 @@ hy = 0.25
 [step]
 dt = 0.1
 b_old = [1.0]
+b_next = [1.0]
 delta_v = [0.0]
 dependent_cell = 0
 nondependent_order = []

@@ -2,8 +2,9 @@
 
 use liquid_light_h_research::contract::{DEFAULT_EVIDENCE_ROOT, FaceAxis};
 use liquid_light_h_research::operators_cpu::{
-    cell_inner, divergence, face_inner, gradient, harmonic_positive, interpolate,
-    interpolation_adjoint, laplacian, quartic_divided_difference, quartic_w, variable_coefficient,
+    cell_inner, divergence, face_inner, free_energy, gradient, harmonic_positive, interpolate,
+    interpolation_adjoint, inventory, laplacian, quartic_divided_difference, quartic_w,
+    variable_coefficient,
 };
 use liquid_light_h_research::{CertifiedGapIncrement, Grid, RunCard};
 
@@ -13,6 +14,15 @@ fn canonical_fixture_and_strict_geometry() {
     let resolved = RunCard::parse_and_validate(bytes).unwrap();
     assert_eq!(resolved.card().evidence.root, DEFAULT_EVIDENCE_ROOT);
     assert_eq!(resolved.canonical_bytes(), bytes);
+    let forged_endpoint = String::from_utf8(bytes.to_vec())
+        .unwrap()
+        .replace("b_next = [1.0]", "b_next = [0.9]");
+    assert_eq!(
+        RunCard::parse_and_validate(forged_endpoint.as_bytes())
+            .unwrap_err()
+            .reason,
+        "invalid-gap-endpoint-v1"
+    );
     let grid = resolved.grid();
     assert_eq!(
         (grid.nx(), grid.ny(), grid.hx(), grid.hy()),
@@ -98,4 +108,12 @@ fn dependent_last_is_structural() {
         (c.nondependent_sum() + c.delta_v()[2]).to_bits(),
         0.0f64.to_bits()
     );
+}
+
+#[test]
+fn independent_energy_and_inventory_anchors() {
+    let g = Grid::new_uniform_equal_area(1, 1, 2.0, 1.0).unwrap();
+    assert_eq!(inventory(&g, &[0.5]).unwrap(), 1.0);
+    let e = free_energy(&g, &[1.0], &[0.5], &[2.0], 1.0, 0.5, 3.0, 4.0).unwrap();
+    assert!((e - 20.25).abs() < 1e-14);
 }

@@ -17,6 +17,7 @@ pub struct FixedGapStep {
     pub source: Vec<f64>,
     pub material: Material,
     gap: CertifiedGapIncrement,
+    connected_card: bool,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -81,9 +82,10 @@ pub struct ResidualEvaluation {
     pub diffusive_flux: Vec<f64>,
     pub phase_flux: Vec<f64>,
     pub integrated_face_volume: Vec<f64>,
+    pub evidence_authority: &'static str,
 }
 
-pub fn prepare_fixed_gap_step(
+pub fn prepare_fixed_gap_step_diagnostic(
     grid: Grid,
     dt: f64,
     b_old: Vec<f64>,
@@ -168,6 +170,7 @@ pub fn prepare_fixed_gap_step(
         source,
         material,
         gap: gap.clone(),
+        connected_card: false,
     })
 }
 
@@ -175,7 +178,7 @@ pub fn prepare_fixed_gap_step_from_card(
     card: &ResolvedRunCard,
 ) -> Result<FixedGapStep, ResearchError> {
     let c = card.card();
-    prepare_fixed_gap_step(
+    let mut step = prepare_fixed_gap_step_diagnostic(
         card.grid().clone(),
         c.step.dt,
         c.step.b_old.clone(),
@@ -193,7 +196,15 @@ pub fn prepare_fixed_gap_step_from_card(
             delta_rho: c.inputs.delta_rho,
             enforce_phase_bounds: c.inputs.enforce_phase_bounds,
         },
-    )
+    )?;
+    if step.b.as_slice() != card.endpoint_gap() {
+        return Err(ResearchError::new(
+            "invalid-gap-endpoint-v1",
+            "fixed-gap endpoint is not the resolved card endpoint",
+        ));
+    }
+    step.connected_card = true;
+    Ok(step)
 }
 
 pub fn assemble_integrated_continuity(
@@ -400,6 +411,11 @@ pub fn evaluate_schedule_r(
         diffusive_flux,
         phase_flux,
         integrated_face_volume: integrated,
+        evidence_authority: if step.connected_card {
+            "resolved-run-card-authoritative"
+        } else {
+            "diagnostic-non-authoritative"
+        },
     })
 }
 

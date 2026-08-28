@@ -3,8 +3,9 @@
 use liquid_light_h_research::jacobian_cpu::{FdBlockControl, FdControls, Stencil};
 use liquid_light_h_research::residual_cpu::{Material, Unknowns};
 use liquid_light_h_research::{
-    CertifiedGapIncrement, Grid, ResearchError, assemble_integrated_continuity,
-    evaluate_schedule_r, finite_difference_jacobian, prepare_fixed_gap_step,
+    CertifiedGapIncrement, Grid, ResearchError, RunCard, assemble_integrated_continuity,
+    evaluate_schedule_r, finite_difference_jacobian, finite_difference_jacobian_from_card,
+    prepare_fixed_gap_step_diagnostic, prepare_fixed_gap_step_from_card,
     verify_directional_derivative,
 };
 
@@ -43,7 +44,7 @@ fn exact_rest_state_packing_gauge_and_repeatability() {
     let n = g.cell_count();
     let gap =
         CertifiedGapIncrement::dependent_last(n, n - 1, &[(0, 0.0), (1, 0.0), (2, 0.0)]).unwrap();
-    let step = prepare_fixed_gap_step(
+    let step = prepare_fixed_gap_step_diagnostic(
         g.clone(),
         0.1,
         vec![1.0; n],
@@ -80,7 +81,7 @@ fn moving_gap_rejected_only_by_full_residual() {
         assemble_integrated_continuity(&g, &gap, 0.1, &flux, 0.0).unwrap(),
         gap.delta_v()
     );
-    let e = prepare_fixed_gap_step(
+    let e = prepare_fixed_gap_step_diagnostic(
         g.clone(),
         0.1,
         vec![1.0; 2],
@@ -294,4 +295,75 @@ fn grid_and_public_operators_reject_overflow_underflow_and_nonfinite() {
             .reason,
         "invalid-state-nonfinite-v1"
     );
+}
+
+#[test]
+fn evidence_reconstructs_samples_attempts_and_adjacent_substitution() {
+    let x = vec![1.0];
+    let mut c = controls(1);
+    c.columns[0].absolute = f64::from_bits(1);
+    c.columns[0].relative = 0.0;
+    c.columns[0].ulps = 0;
+    c.columns[0].multipliers = vec![1.0, 2.0];
+    let j = finite_difference_jacobian(&x, &c, |z| Ok(vec![2.0 * z[0] + 1.0])).unwrap();
+    let e = &j.evidence[0];
+    assert!(e.attempts[0].plus_substituted && e.attempts[0].minus_substituted);
+    assert_ne!(e.attempts[0].plus_step, e.attempts[0].minus_step);
+    assert_eq!(e.attempts[0].plus_bits, Some(0x3ff0_0000_0000_0001));
+    assert_eq!(e.attempts[0].minus_bits, Some(0x3fef_ffff_ffff_ffff));
+    assert!(
+        e.attempts
+            .iter()
+            .all(|a| a.plus_scaled_residual.is_some() && a.minus_scaled_residual.is_some())
+    );
+    assert_eq!(
+        e.selected_multiplier,
+        c.columns[0].multipliers[e.selected_attempt]
+    );
+    assert_eq!(
+        e.sensitivity_multiplier,
+        c.columns[0].multipliers[e.sensitivity_attempt]
+    );
+}
+
+#[test]
+fn cancellation_and_sensitivity_fail_with_distinct_reasons() {
+    let x = vec![1.0];
+    let mut cancellation = controls(1);
+    cancellation.columns[0].cancellation_limit = 0.5;
+    assert_eq!(
+        finite_difference_jacobian(&x, &cancellation, |z| Ok(vec![1e20 + z[0]]))
+            .unwrap_err()
+            .reason,
+        "fd-cancellation-v1"
+    );
+    let mut sensitivity = controls(1);
+    sensitivity.columns[0].sensitivity_limit = 0.0;
+    assert_eq!(
+        finite_difference_jacobian(&[0.3], &sensitivity, |z| Ok(vec![z[0].powi(3)]))
+            .unwrap_err()
+            .reason,
+        "fd-step-sensitivity-v1"
+    );
+}
+
+#[test]
+fn connected_card_controls_schedule_r_and_direct_columns() {
+    let card = RunCard::parse_and_validate(include_bytes!("fixtures/run-cards/v1/tiny-fixed.toml"))
+        .unwrap();
+    assert_eq!(card.endpoint_gap(), &[1.0]);
+    let step = prepare_fixed_gap_step_from_card(&card).unwrap();
+    let mu =
+        liquid_light_h_research::operators_cpu::quartic_divided_difference(0.5, 0.5) * 1.2 / 0.3;
+    let x = vec![0.5, mu, 0.0, 0.0];
+    let j = finite_difference_jacobian_from_card(&card, &x, |z| {
+        let u = Unknowns::unpack(z, 1)?;
+        Ok(evaluate_schedule_r(&step, &u)?.raw)
+    })
+    .unwrap();
+    assert_eq!(j.evidence_authority, "resolved-run-card-authoritative");
+    assert!((j.data[2 * 4 + 3] - 0.0125).abs() < 1e-12);
+    assert!((j.data[3 * 4 + 2] - 0.125).abs() < 1e-12);
+    let r = evaluate_schedule_r(&step, &Unknowns::unpack(&x, 1).unwrap()).unwrap();
+    assert_eq!(r.evidence_authority, "resolved-run-card-authoritative");
 }
