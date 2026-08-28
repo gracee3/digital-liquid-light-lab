@@ -57,3 +57,18 @@ fn solved_envelope_rejects_before_allocation() {
         "dense-envelope-rejected-v1"
     );
 }
+
+#[test]
+fn committed_canonical_rest_card_accepts_with_frozen_calibration() {
+    let card = RunCard::parse_and_validate(include_bytes!(
+        "fixtures/run-cards/v1/wp3-canonical-rest.toml"
+    ))
+    .unwrap();
+    assert_eq!(
+        card.card().solver.calibration_id,
+        "tiny-fixed-calibration-v1"
+    );
+    let result = solve_fixed_gap_card(&card, &[0.4, 0.2, 0.3, 0.1]).unwrap();
+    assert_eq!(result.disposition, OracleDisposition::Accepted);
+    assert_eq!(result.calibration_id, "tiny-fixed-calibration-v1");
+}
