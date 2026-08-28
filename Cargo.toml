@@ -6,6 +6,7 @@ members = [
   "crates/liquid-light-sim",
   "crates/liquid-light-gpu",
   "crates/liquid-light-render",
+  "crates/liquid-light-h-research",
   "apps/liquid-light-desktop",
 ]
 
