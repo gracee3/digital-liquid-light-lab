@@ -55,10 +55,17 @@ depth-averaging blocker.
 
 [ADR 0007](docs/adr/0007-sequence-candidate-h-research-backend.md) and the
 [H-first gate](docs/research/h-first-research-backend-gate.md) sequence a disposable H
-research backend only after that discrete specification and its acceptance logic exist.
-They do not select H for production. The H/M comparison protocol is deferred while M is
-not continuum-ready; production implementation remains frozen pending later numerical,
-optical/performer, and production-ADR gates.
+research backend. The discrete packet now fixes its
+[state and operators](docs/research/numerics/h-discrete-state-and-operators.md),
+[time coupling](docs/research/numerics/h-time-coupling-and-solves.md),
+[invariants and gates](docs/research/numerics/h-discrete-invariants-and-gates.md), and
+[reference tests](docs/research/numerics/h-reference-test-specification.md). Its
+[readiness review](docs/research/numerics/h-discrete-readiness-review.md) concludes
+**Ready for disposable H implementation planning.** That conclusion authorizes a
+bounded plan, not implementation, a numerical result, or production selection. The H/M
+comparison protocol remains deferred while M is not continuum-ready; production
+implementation remains frozen pending later numerical, optical/performer, and
+production-ADR gates.
 
 Canonical planning: [pre-planning dossier](digital-liquid-light-preplanning-dossier.md),
 [cross-review synthesis](docs/research/cross-review-synthesis.md),
@@ -66,6 +73,7 @@ Canonical planning: [pre-planning dossier](digital-liquid-light-preplanning-doss
 [H sequencing ADR](docs/adr/0007-sequence-candidate-h-research-backend.md),
 [H continuum audit](docs/research/mathematics/review-h-continuum-readiness.md),
 [H research gate](docs/research/h-first-research-backend-gate.md),
+[H discrete readiness](docs/research/numerics/h-discrete-readiness-review.md),
 [solver bake-off brief](docs/research/solver-bakeoff-brief.md),
 [continuum mathematics](docs/research/mathematics/common-continuum-contract.md),
 [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), and

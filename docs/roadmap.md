@@ -43,9 +43,15 @@ correction ledgers, convergence, and minimum meaningful structures. Define smoot
 admission and trace rejection outside H's positive, volume-neutral, shallow/slow
 envelope.
 
-Exit: reviewed gates and acceptance logic. Keep discretization, pressure algorithm,
-storage, precision, GPU layout, resolution, and tolerances undecided. No backend is
-authorized merely by entering this stage.
+Exit: the [discrete packet](research/numerics/h-discrete-state-and-operators.md) fixes a
+reference finite-volume state, operators, schedule, conservation/work demonstrations,
+failure semantics, and reproducible tests. The
+[readiness review](research/numerics/h-discrete-readiness-review.md) concludes **Ready
+for disposable H implementation planning.** It selects the monolithic AVF
+discrete-gradient schedule only as the moving-gap correctness reference; it does not
+select implementation precision, GPU storage, a solver library, performance, or a
+production method. Stage 2 is complete. Its result authorizes a bounded Stage 3 plan,
+not backend implementation by this documentation branch.
 
 ## 3 — Disposable low-resolution Candidate H backend
 
@@ -54,6 +60,8 @@ plan identifies every required diagnostic. Implement only a disposable low-resol
 research prototype behind `SimulationBackend`. Rendering consumes representations and
 never input events or simulation mutation. Keep evolving fields GPU-resident; readbacks
 require explicit diagnostic/export rationale. Design and validate one named GPU first.
+The accepted discrete specification satisfies the first entry condition; the bounded
+implementation plan and separate authorization remain outstanding.
 
 Exit: complete raw evidence packages for the accepted traces. Shader compilation,
 mock execution, frame presentation, or attractive output alone is not solver evidence
