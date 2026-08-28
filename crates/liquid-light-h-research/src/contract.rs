@@ -202,6 +202,7 @@ pub struct RunCard {
     pub finite_difference: FiniteDifferenceCard,
     pub reduction: ReductionCard,
     pub failure: FailureCard,
+    pub solver: SolverCard,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -247,6 +248,7 @@ pub struct InputsCard {
     pub c_gamma: f64,
     pub ell: f64,
     pub delta_rho: f64,
+    pub rho0: f64,
     pub enforce_phase_bounds: bool,
 }
 
@@ -287,6 +289,23 @@ pub struct ReductionCard {
 #[serde(deny_unknown_fields)]
 pub struct FailureCard {
     pub policy: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SolverCard {
+    pub calibration_id: String,
+    pub maximum_iterations: usize,
+    pub maximum_line_search_trials: usize,
+    pub armijo_c: f64,
+    pub residual_tolerances: Vec<f64>,
+    pub update_tolerances: Vec<f64>,
+    pub stagnation_window: usize,
+    pub minimum_relative_merit_reduction: f64,
+    pub minimum_pivot_abs: f64,
+    pub minimum_pivot_ratio: f64,
+    pub maximum_backward_error: f64,
+    pub maximum_energy_increase: f64,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -435,6 +454,36 @@ impl RunCard {
             return Err(ResearchError::new(
                 "invalid-run-card-contract-v1",
                 "versioned contract identifier mismatch",
+            ));
+        }
+        if card.solver.calibration_id.is_empty()
+            || card.solver.maximum_iterations == 0
+            || card.solver.maximum_line_search_trials == 0
+            || card.solver.stagnation_window == 0
+            || card.solver.residual_tolerances.len() != 4
+            || card.solver.update_tolerances.len() != 4
+            || !card.solver.armijo_c.is_finite()
+            || card.solver.armijo_c <= 0.0
+            || card.solver.armijo_c >= 1.0
+            || card
+                .solver
+                .residual_tolerances
+                .iter()
+                .chain(&card.solver.update_tolerances)
+                .any(|v| !v.is_finite() || *v < 0.0)
+            || [
+                card.solver.minimum_relative_merit_reduction,
+                card.solver.minimum_pivot_abs,
+                card.solver.minimum_pivot_ratio,
+                card.solver.maximum_backward_error,
+                card.solver.maximum_energy_increase,
+            ]
+            .iter()
+            .any(|v| !v.is_finite() || *v < 0.0)
+        {
+            return Err(ResearchError::new(
+                "invalid-solver-control-v1",
+                "solver controls violate the serialized domain",
             ));
         }
         if card.step.nondependent_order.len() + 1 != n {

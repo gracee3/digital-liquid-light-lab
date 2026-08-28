@@ -18,7 +18,10 @@
 
 pub mod contract;
 pub mod jacobian_cpu;
+pub mod linear_cpu;
+pub mod newton_cpu;
 pub mod operators_cpu;
+pub mod oracle_cpu;
 pub mod residual_cpu;
 
 pub use contract::{CertifiedGapIncrement, Grid, ResearchError, ResolvedRunCard, RunCard};

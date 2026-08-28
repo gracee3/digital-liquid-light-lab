@@ -1,8 +1,8 @@
 schema = "dlll.h-run-card.v1"
 [identity]
-run_id = "tiny-fixed-v1"
+run_id = "wp3-calibration-rest-v1"
 [provenance]
-test_id = "wp1-connected-card"
+test_id = "wp3-calibration-rest"
 generator = "project-fixture-v1"
 source_commit = "fixture"
 [grid]
@@ -29,6 +29,7 @@ mobility = 0.4
 c_gamma = 1.2
 ell = 0.3
 delta_rho = 0.0
+rho0 = 1.0
 enforce_phase_bounds = true
 [scales]
 unknown = [1.0, 1.0, 1.0, 1.0]
@@ -72,6 +73,19 @@ continuity = "dependent-last-integrated-face-v1"
 gauge = "cell-area-left-to-right-v1"
 [failure]
 policy = "reject-no-repair-v1"
+[solver]
+calibration_id = "tiny-fixed-calibration-v1"
+maximum_iterations = 12
+maximum_line_search_trials = 12
+armijo_c = 1e-4
+residual_tolerances = [1e-10, 1e-10, 1e-10, 1e-10]
+update_tolerances = [1e-10, 1e-10, 1e-10, 1e-10]
+stagnation_window = 3
+minimum_relative_merit_reduction = 1e-12
+minimum_pivot_abs = 1e-14
+minimum_pivot_ratio = 1e-14
+maximum_backward_error = 1e-12
+maximum_energy_increase = 1e-10
 [evidence]
 root = "target/h-research/evidence"
 format = "h-evidence-json-v1"
