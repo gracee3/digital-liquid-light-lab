@@ -1,7 +1,7 @@
 # Candidate H GPU Conformance and Solver Plan
 
-Status: Operator plan and bounded solver-spike hypothesis; no GPU implementation
-authorized
+Status: Review F bounded corrections incorporated; targeted closure verification
+pending; no GPU implementation authorized
 
 Date: 2026-08-28
 

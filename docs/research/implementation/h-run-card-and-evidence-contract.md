@@ -1,6 +1,7 @@
 # Candidate H Run-Card and Evidence Contract
 
-Status: Proposed shared semantic authority; implementation not authorized
+Status: Review F bounded corrections incorporated; targeted closure verification
+pending; implementation not authorized
 
 Date: 2026-08-28
 

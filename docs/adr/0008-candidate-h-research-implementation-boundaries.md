@@ -1,6 +1,7 @@
 # ADR 0008: Candidate H Research Implementation Boundaries
 
-Status: Accepted
+Status: Accepted planning boundary; Review F bounded corrections incorporated;
+targeted closure verification pending
 
 Date: 2026-08-28
 
@@ -13,6 +14,11 @@ now close the required specification corrections and permit disposable implement
 must map the research backend into the existing Rust/`wgpu` desktop architecture while
 keeping the numerical oracle, evolving GPU state, renderer, diagnostics, and product
 host from acquiring contradictory ownership.
+
+[Review F](../research/reviews/review-f-h-disposable-implementation-plan.md) required
+eight bounded corrections to this planning packet. The
+[correction record](../research/implementation/h-plan-audit-correction-record.md) maps
+their incorporation; targeted independent closure verification remains pending.
 
 The repository currently has one native desktop application. `liquid-light-gpu` owns
 the adapter, device, queue, surface, and surface configuration; the renderer currently

@@ -1,6 +1,7 @@
 # Candidate H Reference Oracle Plan
 
-Status: Proposed research instrument; implementation not authorized
+Status: Review F bounded corrections incorporated; targeted closure verification
+pending; implementation not authorized
 
 Date: 2026-08-28
 

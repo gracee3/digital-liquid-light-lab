@@ -66,11 +66,19 @@ authorizes implementation.
 
 Entry: the H discrete-invariant specification is independently accepted and a bounded
 implementation plan identifies every required diagnostic. The plan is complete and
-ready for independent architecture/numerics review; implementation still requires a
-separate explicit authorization. Once authorized, implement only a disposable low-resolution H
-research prototype behind `SimulationBackend`. Rendering consumes representations and
-never input events or simulation mutation. Keep evolving fields GPU-resident; readbacks
-require explicit diagnostic/export rationale. Design and validate one named GPU first.
+received independent [Review F](research/reviews/review-f-h-disposable-implementation-plan.md).
+Its eight bounded required corrections are incorporated and traced by the
+[plan-audit correction record](research/implementation/h-plan-audit-correction-record.md),
+but they still require targeted independent closure verification.
+
+**Review F bounded corrections incorporated; targeted closure verification pending.**
+The project is not yet authorized for Candidate H implementation, dependency additions,
+Newton solving, GPU work, renderer migration, numerical or performance claims, visual
+scoring, H/M comparison, or production-solver selection. After a later explicit
+authorization, only a disposable low-resolution H research prototype may be implemented
+behind `SimulationBackend`. Rendering consumes representations and never input events
+or simulation mutation. Keep evolving fields GPU-resident; readbacks require explicit
+diagnostic/export rationale. Design and validate one named GPU first.
 [The work-package gates](research/implementation/h-work-packages-and-gates.md) keep the
 CPU oracle, GPU conformance, solver spike, desktop diagnostics, and numerical evaluation
 separate. Planning completion does not satisfy the separate implementation-authorization

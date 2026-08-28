@@ -72,8 +72,15 @@ corrections are closed. The corrected
 now followed by the bounded
 [disposable implementation plan](docs/research/implementation/h-disposable-implementation-plan.md)
 and its research-boundary [ADR 0008](docs/adr/0008-candidate-h-research-implementation-boundaries.md).
-This records authorization to plan and review the disposable backend; it does **not**
-authorize implementation. The H/M
+[Review F](docs/research/reviews/review-f-h-disposable-implementation-plan.md) required
+eight bounded plan corrections. Their
+[correction record](docs/research/implementation/h-plan-audit-correction-record.md)
+maps the incorporated text while retaining the review's independent authorship.
+
+**Review F bounded corrections incorporated; targeted closure verification pending.**
+The project is still not authorized for Candidate H implementation, dependency
+additions, Newton solving, GPU work, renderer migration, numerical or performance
+claims, visual scoring, H/M comparison, or production-solver selection. The H/M
 comparison protocol remains deferred while M is not continuum-ready; production
 implementation remains frozen pending later numerical, optical/performer, and
 production-ADR gates.
@@ -86,6 +93,8 @@ Canonical planning: [pre-planning dossier](digital-liquid-light-preplanning-doss
 [H research gate](docs/research/h-first-research-backend-gate.md),
 [H discrete readiness](docs/research/numerics/h-discrete-readiness-review.md),
 [H disposable implementation plan](docs/research/implementation/h-disposable-implementation-plan.md),
+[H implementation-plan Review F](docs/research/reviews/review-f-h-disposable-implementation-plan.md),
+[H plan-audit correction record](docs/research/implementation/h-plan-audit-correction-record.md),
 [H implementation-boundary ADR](docs/adr/0008-candidate-h-research-implementation-boundaries.md),
 [solver bake-off brief](docs/research/solver-bakeoff-brief.md),
 [continuum mathematics](docs/research/mathematics/common-continuum-contract.md),

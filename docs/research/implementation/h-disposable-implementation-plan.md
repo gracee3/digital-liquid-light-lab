@@ -1,6 +1,7 @@
 # Disposable Candidate H Implementation Plan
 
-Status: Planning complete; implementation not authorized
+Status: **Review F bounded corrections incorporated; targeted closure verification
+pending.** Implementation not authorized.
 
 Date: 2026-08-28
 
@@ -15,6 +16,11 @@ implementation. The governing mathematics remains the five-document
 [discrete packet](../numerics/h-discrete-readiness-review.md), including its exact
 `3N + 1` Schedule R residual, certified integrated-volume continuity, failure
 semantics, and numerical gates.
+
+[Review F](../reviews/review-f-h-disposable-implementation-plan.md) found eight bounded
+required corrections. They are incorporated and mapped in the
+[plan-audit correction record](h-plan-audit-correction-record.md), but Review F is not
+closed by the authors of this packet. A targeted independent closure review is pending.
 
 The planned outcome is one disposable, low-resolution Candidate H research backend
 for the existing native Linux desktop application. The research tools comprise a
@@ -430,10 +436,21 @@ The bounded package sequence is defined in
 Candidate M, the apparatus, continuum/discrete equations, production solver, GPU
 format, optics, and product target cannot be changed to work around these risks.
 
+Review F's HPA-013 remains an open empirical `RISK`: WP3--WP5 must gather dense-Newton,
+moving-gap conditioning, and admission evidence; WP7--WP9 must gather portable `f32`
+conformance and GPU-solver/preconditioner evidence; and WP12 must retain the resulting
+pass/fail disposition. Documenting those gates does not resolve the risk, and no visual
+result may substitute for their evidence.
+
 ## 9. Planning disposition
 
-The disposable Candidate H implementation plan is complete and ready for independent
-architecture/numerics review.
+The Review F bounded corrections are incorporated and ready only for targeted
+independent closure verification. This document does not perform that review or claim
+that Review F is closed.
 
-This conclusion authorizes review of the plan only. Implementation requires a separate
-explicit authorization after that review.
+This status authorizes review of the corrected plan only. It does not authorize
+Candidate H implementation, dependency additions, Newton solving, GPU work, renderer
+migration, numerical or performance claims, visual scoring, H/M comparison, or
+production-solver selection.
+
+**Review F bounded corrections incorporated; targeted closure verification pending.**
