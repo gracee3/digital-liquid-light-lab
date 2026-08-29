@@ -4,7 +4,7 @@ run_id = "wp3-calibration-two-cell-relaxation-v1"
 [provenance]
 test_id = "wp3-calibration-two-cell-relaxation"
 generator = "project-fixture-v1"
-source_commit = "adeaf2191ded1087248701fd935fb730bed79a96"
+source_commit = "201fec4780f03151406976469d74ea234fc8b436"
 [grid]
 nx = 2
 ny = 1
