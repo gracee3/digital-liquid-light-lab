@@ -203,6 +203,8 @@ pub struct RunCard {
     pub reduction: ReductionCard,
     pub failure: FailureCard,
     pub solver: SolverCard,
+    #[serde(default)]
+    pub moving_gap: Option<MovingGapCard>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -325,6 +327,58 @@ pub struct SolverCard {
     pub maximum_factor_residual: f64,
     pub maximum_energy_increase: f64,
     pub maximum_energy_budget_defect: f64,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GapPairCard {
+    pub command_cell: usize,
+    pub compensation_cell: usize,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PotentialEventCard {
+    pub contract: String,
+    pub before: Vec<f64>,
+    pub after: Vec<f64>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct MovingGapCard {
+    pub contract: String,
+    pub raw_trace_id: String,
+    pub pairing_id: String,
+    pub admitted_trace_id: String,
+    pub raw_requested_delta_b: Vec<f64>,
+    pub paired_cells: Vec<GapPairCard>,
+    pub endpoint_hash: String,
+    pub endpoint_hash_contract: String,
+    pub minimum_gap: f64,
+    pub maximum_amplitude: f64,
+    pub maximum_face_slope: f64,
+    pub maximum_rate: f64,
+    pub maximum_dependent_correction_l1: f64,
+    pub maximum_dependent_correction_inf: f64,
+    pub maximum_shallow_ratio: f64,
+    pub maximum_delta_gradient: f64,
+    pub maximum_inertial_convection: f64,
+    pub maximum_inertial_time: f64,
+    pub declared_shallow_ratio: f64,
+    pub declared_delta_gradient: f64,
+    pub declared_inertial_convection: f64,
+    pub declared_inertial_time: f64,
+    pub quadrature_contract: String,
+    pub initial_guess_policy: String,
+    pub outer_continuation_policy: String,
+    pub maximum_panels: usize,
+    pub solution_change_tolerance: f64,
+    pub derivative_difference_tolerance: f64,
+    pub chain_defect_tolerance: f64,
+    pub chain_change_tolerance: f64,
+    pub potential_event: PotentialEventCard,
+    pub pigment_disposition: String,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -547,6 +601,84 @@ impl RunCard {
                 "solver controls violate the serialized domain",
             ));
         }
+        if let Some(moving) = &card.moving_gap {
+            let finite_nonnegative = [
+                moving.maximum_amplitude,
+                moving.maximum_face_slope,
+                moving.maximum_rate,
+                moving.maximum_dependent_correction_l1,
+                moving.maximum_dependent_correction_inf,
+                moving.maximum_shallow_ratio,
+                moving.maximum_delta_gradient,
+                moving.maximum_inertial_convection,
+                moving.maximum_inertial_time,
+                moving.declared_shallow_ratio,
+                moving.declared_delta_gradient,
+                moving.declared_inertial_convection,
+                moving.declared_inertial_time,
+                moving.solution_change_tolerance,
+                moving.derivative_difference_tolerance,
+                moving.chain_defect_tolerance,
+                moving.chain_change_tolerance,
+            ];
+            if moving.contract != "h-moving-gap-controls-v1"
+                || moving.raw_trace_id.is_empty()
+                || moving.pairing_id.is_empty()
+                || moving.admitted_trace_id.is_empty()
+                || moving.raw_requested_delta_b.len() != n
+                || moving.potential_event.contract != "h-between-state-potential-event-v1"
+                || moving.potential_event.before.len() != n
+                || moving.potential_event.after.len() != n
+                || moving.endpoint_hash_contract != "endpoint-f64-bits-v1"
+                || moving.endpoint_hash != endpoint_bits_identity(&card.step.b_next)
+                || !moving.minimum_gap.is_finite()
+                || moving.minimum_gap <= 0.0
+                || finite_nonnegative
+                    .iter()
+                    .any(|value| !value.is_finite() || *value < 0.0)
+                || moving.maximum_panels < 2
+                || moving.maximum_panels > 1024
+                || !moving.maximum_panels.is_power_of_two()
+                || moving.quadrature_contract != "composite-gl8-panel-doubling-v1"
+                || moving.initial_guess_policy
+                    != "old-phase-fraction-on-admitted-endpoint-plus-source-v1"
+                || moving.outer_continuation_policy != "one-two-four-uncommitted-until-refined-v1"
+                || moving.pigment_disposition != "not-evaluated-wp4-v1"
+                || moving
+                    .raw_requested_delta_b
+                    .iter()
+                    .chain(&moving.potential_event.before)
+                    .chain(&moving.potential_event.after)
+                    .any(|value| !value.is_finite())
+                || moving
+                    .potential_event
+                    .after
+                    .iter()
+                    .zip(&card.inputs.potential)
+                    .any(|(after, fixed)| after.to_bits() != fixed.to_bits())
+            {
+                return Err(ResearchError::new(
+                    "invalid-moving-gap-control-v1",
+                    "moving-gap controls violate the serialized domain",
+                ));
+            }
+            let mut used = vec![false; n];
+            for pair in &moving.paired_cells {
+                if pair.command_cell >= n
+                    || pair.compensation_cell >= n
+                    || pair.command_cell == pair.compensation_cell
+                    || used[pair.command_cell]
+                    || used[pair.compensation_cell]
+                {
+                    return Err(ResearchError::new(
+                        "invalid-gap-pairing-v1",
+                        "paired cells must be distinct, in range, and nonoverlapping",
+                    ));
+                }
+                used[pair.command_cell] = true;
+                used[pair.compensation_cell] = true;
+            }
+        }
         if card.step.nondependent_order.len() + 1 != n {
             return Err(ResearchError::new(
                 "invalid-gap-certificate-v1",
@@ -592,6 +724,16 @@ impl RunCard {
 fn hash_or_calibration_placeholder(value: &str) -> bool {
     value == "calibration-self"
         || (value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+pub fn endpoint_bits_identity(values: &[f64]) -> String {
+    let mut identity = String::from("endpoint-f64-bits-v1");
+    for value in values {
+        use std::fmt::Write;
+        write!(&mut identity, ":{:016x}", value.to_bits())
+            .expect("writing to a String cannot fail");
+    }
+    identity
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

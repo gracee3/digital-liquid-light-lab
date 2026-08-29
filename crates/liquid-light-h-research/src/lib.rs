@@ -20,14 +20,20 @@ pub mod calibration_cpu;
 pub mod canonical_cpu;
 pub mod contract;
 pub mod evidence_cpu;
+pub mod gap_cpu;
 pub mod jacobian_cpu;
 pub mod linear_cpu;
+pub mod moving_oracle_cpu;
+pub mod moving_residual_cpu;
 pub mod newton_cpu;
 pub mod operators_cpu;
 pub mod oracle_cpu;
+pub mod quadrature_cpu;
 pub mod residual_cpu;
+pub mod work_budget_cpu;
 
 pub use contract::{CertifiedGapIncrement, Grid, ResearchError, ResolvedRunCard, RunCard};
+pub use gap_cpu::{AdmittedGapHistory, compile_gap_history};
 pub use jacobian_cpu::{
     controls_from_card, finite_difference_jacobian, finite_difference_schedule_r_from_card,
     verify_directional_derivative,
