@@ -1,0 +1,112 @@
+schema = "dlll.h-wp3-final-correction-diagnostics.v1"
+source = "52cff4d285576dd6bff63d8586d685ebaf765084"
+rustc = "1.97.1 (8bab26f4f 2026-07-14)"
+target = "x86_64-unknown-linux-gnu"
+os = "Linux 7.0.0-30-generic x86_64"
+cpu = "11th Gen Intel(R) Core(TM) i5-1145G7 @ 2.60GHz"
+parallelism = "faer-Par-Seq"
+rayon_resolved = false
+sparse_features_resolved = false
+
+[calibration]
+diagnostic = "accepted-free-energy-absolute-difference-v1"
+plateau_energy_abs = 0.0
+time_step_energy_separation_abs = 0.0004724869064593115
+grid_energy_separation_abs = 0.0014420010207865097
+coarse_accepted_energy = 0.06032169361417549
+fine_accepted_energy = 0.061763694634962
+passed = true
+
+[test3_pair]
+zero_run_id = "wp3-canonical-density-matched-zero-potential-v1"
+tilt_run_id = "wp3-canonical-density-matched-tilt-v1"
+q1_difference_inf = 0.0
+total_flux_difference_inf = 0.0
+phase_flux_difference_inf = 0.0
+mean_zero_pressure_difference_inf = 0.0
+accepted_energy_difference_signed = -1.3877787807814457e-17
+common_potential_integral = 0.0
+passed = true
+potential_jump_subcase = "not-evaluated-wp3-deferred-to-wp4-v1"
+
+[test15]
+nonfinite_preflight_solver_invoked = false
+nonfinite_preflight_old_state_unchanged = true
+resolved_failure_cases = 6
+all_old_state_identities_present = true
+all_old_states_unchanged = true
+all_checkpoints_absent = true
+
+[[scenario]]
+run_id = "wp3-canonical-two-cell-constant-hold-v1"
+test_ids = ["test-1"]
+accepted_q1 = [0.5, 0.5]
+accepted_energy = 0.0625
+energy_budget_signed = 0.0
+iteration_records = 1
+
+[[scenario]]
+run_id = "wp3-canonical-pure-phase0-rest-v1"
+test_ids = ["test-2"]
+accepted_q1 = [0.0, 0.0]
+accepted_energy = 0.0
+energy_budget_signed = 0.0
+iteration_records = 1
+
+[[scenario]]
+run_id = "wp3-canonical-density-matched-zero-potential-v1"
+test_ids = ["test-3"]
+accepted_q1 = [0.36647042836755345, 0.6335295716324465]
+accepted_energy = 0.06032169361417549
+energy_budget_signed = -9.64939933512099e-18
+iteration_records = 5
+
+[[scenario]]
+run_id = "wp3-canonical-density-matched-tilt-v1"
+test_ids = ["test-3"]
+accepted_q1 = [0.36647042836755345, 0.6335295716324465]
+accepted_energy = 0.06032169361417548
+energy_budget_signed = -1.6588293239028218e-17
+iteration_records = 5
+
+[[scenario]]
+run_id = "wp3-canonical-closed-wall-relaxation-v1"
+test_ids = ["test-6", "test-9"]
+accepted_q1 = [0.36647042836755345, 0.6335295716324465]
+accepted_energy = 0.06032169361417549
+phase1_inventory_error = 0.0
+phase0_inventory_error = 0.0
+energy_budget_signed = -9.64939933512099e-18
+phase_dissipation = 0.008783063858245038
+iteration_records = 5
+
+[[scenario]]
+run_id = "wp3-canonical-conservative-source-exchange-v1"
+test_ids = ["test-7"]
+accepted_q1 = [0.5012183207666897, 0.49878167923331024]
+accepted_energy = 0.062499792199434495
+phase1_inventory_error = 0.0
+phase0_inventory_error = 0.0
+energy_budget_signed = 9.01857154765335e-18
+iteration_records = 4
+
+[[scenario]]
+run_id = "wp3-canonical-shifted-gauge-flux-v1"
+test_ids = ["test-16"]
+accepted_q1 = [0.36647042836755345, 0.6335295716324465]
+accepted_energy = 0.06032169361417549
+energy_budget_signed = -9.64939933512099e-18
+iteration_records = 5
+
+[deferral]
+test_id = "test-11"
+disposition = "not-evaluated-wp3-v1"
+next_gate = "WP5 complete reference-test harness after its independent scale gate"
+
+[common_gates]
+old_state_unchanged = true
+boundary_flux_positive_zero = true
+shared_face_cancellation_exact = true
+darcy_face_residual_inf = 0.0
+diffusive_face_residual_inf = 0.0
+phase_face_residual_inf = 0.0

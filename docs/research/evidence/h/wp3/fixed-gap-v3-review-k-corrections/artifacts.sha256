@@ -1,0 +1,16 @@
+7303299a03b1183756f3c4b3e808aac51dae7d705c2c0462b1d0f17c534afcc0  docs/research/evidence/h/wp3/fixed-gap-v3-review-k-corrections/README.md
+ddb5861f0b8b96cd7988578cb6a53e698df680ee8d96f27c871d512ac584718d  docs/research/evidence/h/wp3/fixed-gap-v3-review-k-corrections/calibration-study.json
+7250e2e3798141453ce3159ee5cf619f723d2d830b476cc3f982a92e8ee9a475  docs/research/evidence/h/wp3/fixed-gap-v3-review-k-corrections/canonical-suite-manifest.json
+24ac6fd0cfcdd0633143b0964fd9a5951b3405a3c74fefcb1fd23279452d1bb8  docs/research/evidence/h/wp3/fixed-gap-v3-review-k-corrections/decision.toml
+e19aab4de29a85685c6fda62168f9ceb6a934e936690ef453da598b495f27ba4  docs/research/evidence/h/wp3/fixed-gap-v3-review-k-corrections/diagnostics.toml
+55b3dd0335533ff3e06c9975b5dbb3fa45c88b3869c3a3530bf3a1942ddeedcf  docs/research/evidence/h/wp3/fixed-gap-v3-review-k-corrections/raw-artifacts.sha256
+ff4e8a45afcf49113521ffbdbcb12cf7a67c5c39b320398b006ee578a015f30c  docs/research/evidence/h/wp3/fixed-gap-v3-review-k-corrections/resolved-cards/calibration-card.toml
+1cb9cac2b4460430244f3ee2525f50770285db8d41c69d45eb294dbbe2aa55d4  docs/research/evidence/h/wp3/fixed-gap-v3-review-k-corrections/resolved-cards/wp3-canonical-closed-wall-relaxation-v1.resolved.toml
+7690ffcfd262d535320a12c770aa3b9873800a77bf8f76d5ed332722355487b2  docs/research/evidence/h/wp3/fixed-gap-v3-review-k-corrections/resolved-cards/wp3-canonical-conservative-source-exchange-v1.resolved.toml
+2cb7dfd75d28053e2d28e7d142e877373946bf53271a27e37727ce3591f7803c  docs/research/evidence/h/wp3/fixed-gap-v3-review-k-corrections/resolved-cards/wp3-canonical-density-matched-tilt-v1.resolved.toml
+76a044c74a39c104c8f518d273a610dd2837b92ae916f1ed45b2cdc9b8575c7b  docs/research/evidence/h/wp3/fixed-gap-v3-review-k-corrections/resolved-cards/wp3-canonical-density-matched-zero-potential-v1.resolved.toml
+f18edf11d93f9f1a4037a1f4e076626d23fed6a511cbe4ff72f3c58d83c51c0f  docs/research/evidence/h/wp3/fixed-gap-v3-review-k-corrections/resolved-cards/wp3-canonical-pure-phase0-rest-v1.resolved.toml
+346d31e5a95bcb6bccaf0fd42604833744fc7e0aaa8bce8c33fdb5930d68b39a  docs/research/evidence/h/wp3/fixed-gap-v3-review-k-corrections/resolved-cards/wp3-canonical-shifted-gauge-flux-v1.resolved.toml
+b4e95fb11d0cae1c7a3200f1d9e13ed3962c11aa065bb1414dcd35134cd4d2ab  docs/research/evidence/h/wp3/fixed-gap-v3-review-k-corrections/resolved-cards/wp3-canonical-two-cell-constant-hold-v1.resolved.toml
+2930d7db1fffea944338852a6f3e1101e3215bcaf92fc7080ad562a31a390db5  docs/research/evidence/h/wp3/fixed-gap-v3-review-k-corrections/test15-oracle-failures.json
+ae6dfc4249891d3c64d44565b83b90b291460f478fedf65c6b52bfc450095ccf  docs/research/evidence/h/wp3/fixed-gap-v3-review-k-corrections/test3-density-matched-pair.json

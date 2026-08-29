@@ -1,0 +1,153 @@
+schema = "dlll.h-run-card.v1"
+
+[identity]
+run_id = "wp3-canonical-density-matched-tilt-v1"
+
+[grid]
+nx = 2
+ny = 1
+hx = 0.5
+hy = 0.25
+
+[evidence]
+root = "target/h-research/evidence"
+format = "h-evidence-json-v1"
+
+[provenance]
+test_id = "test-3"
+generator = "h-wp3-canonical-suite-v1"
+source_commit = "201fec4780f03151406976469d74ea234fc8b436"
+
+[step]
+dt = 0.1
+b_old = [1.0, 1.0]
+b_next = [1.0, 1.0]
+delta_v = [0.0, -0.0]
+dependent_cell = 1
+nondependent_order = [0]
+
+[state]
+q1_old = [0.4, 0.6]
+
+[inputs]
+potential = [1.0, -1.0]
+force = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+source = [0.0, 0.0]
+eta0 = 1.0
+eta1 = 2.0
+mobility = 0.4
+c_gamma = 1.2
+ell = 0.3
+delta_rho = 0.0
+rho0 = 1.0
+enforce_phase_bounds = true
+
+[scales]
+unknown = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+residual = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+
+[finite_difference]
+contract = "h-fd-jacobian-v1"
+
+[[finite_difference.columns]]
+semantic_id = "q1-next-0"
+absolute = 0.00001
+relative = 0.00001
+ulps = 8
+multipliers = [1.0, 0.5]
+cancellation_limit = 0.0
+sensitivity_limit = 1.0
+
+[[finite_difference.columns]]
+semantic_id = "q1-next-1"
+absolute = 0.00001
+relative = 0.00001
+ulps = 8
+multipliers = [1.0, 0.5]
+cancellation_limit = 0.0
+sensitivity_limit = 1.0
+
+[[finite_difference.columns]]
+semantic_id = "mu-bar-q-0"
+absolute = 0.00001
+relative = 0.00001
+ulps = 8
+multipliers = [1.0, 0.5]
+cancellation_limit = 0.0
+sensitivity_limit = 1.0
+
+[[finite_difference.columns]]
+semantic_id = "mu-bar-q-1"
+absolute = 0.00001
+relative = 0.00001
+ulps = 8
+multipliers = [1.0, 0.5]
+cancellation_limit = 0.0
+sensitivity_limit = 1.0
+
+[[finite_difference.columns]]
+semantic_id = "pressure-0"
+absolute = 0.00001
+relative = 0.00001
+ulps = 8
+multipliers = [1.0, 0.5]
+cancellation_limit = 0.0
+sensitivity_limit = 1.0
+
+[[finite_difference.columns]]
+semantic_id = "pressure-1"
+absolute = 0.00001
+relative = 0.00001
+ulps = 8
+multipliers = [1.0, 0.5]
+cancellation_limit = 0.0
+sensitivity_limit = 1.0
+
+[[finite_difference.columns]]
+semantic_id = "lambda-p"
+absolute = 0.00001
+relative = 0.00001
+ulps = 8
+multipliers = [1.0, 0.5]
+cancellation_limit = 0.0
+sensitivity_limit = 1.0
+
+[reduction]
+continuity = "dependent-last-integrated-face-v1"
+gauge = "cell-area-left-to-right-v1"
+
+[failure]
+policy = "reject-no-repair-v1"
+
+[solver]
+calibration_id = "wp3-calibration-two-cell-relaxation-v1"
+calibration_tolerance_levels = [0.000001, 0.00000001, 0.0000000001, 0.000000000001]
+calibration_time_step_levels = [0.05, 0.1]
+calibration_grid_probe = "solved-linear-profile-energy-2x1-4x1-v1"
+calibration_card_sha256 = "ff4e8a45afcf49113521ffbdbcb12cf7a67c5c39b320398b006ee578a015f30c"
+calibration_evidence_sha256 = "ddb5861f0b8b96cd7988578cb6a53e698df680ee8d96f27c871d512ac584718d"
+linear_contract = "h-dense-linear-result-v1"
+linear_library = "faer"
+linear_version = "0.24.4"
+linear_features = ["std", "linalg"]
+linear_parallelism = "faer-Par-Seq"
+required_diagnostics = ["permutation-and-factor-reconstruction", "pivot-ratio-heuristic", "element-growth-heuristic", "recomputed-residual", "normalized-backward-error"]
+condition_policy = "not-required-record-not-computed-v1"
+initial_guess_policy = "old-q-plus-admitted-source-old-constitutive-mean-zero-pressure-v1"
+retry_policy = "new-card-or-recorded-dt-reduction-only-v1"
+solver_evidence = "h-newton-evidence-v1"
+maximum_iterations = 20
+maximum_line_search_trials = 12
+armijo_c = 0.0001
+residual_tolerances = [0.0000000001, 0.0000000001, 0.0000000001, 0.0000000001]
+residual_relative_tolerances = [0.0000000001, 0.0000000001, 0.0000000001, 0.0000000001]
+update_tolerances = [0.0000000001, 0.0000000001, 0.0000000001, 0.0000000001]
+update_relative_tolerances = [0.0000000001, 0.0000000001, 0.0000000001, 0.0000000001]
+stagnation_window = 4
+minimum_relative_merit_reduction = 0.000000000001
+minimum_pivot_abs = 0.00000000000001
+minimum_pivot_ratio = 0.00000000000001
+maximum_backward_error = 0.000000000001
+maximum_factor_residual = 0.00000000001
+maximum_energy_increase = 0.0000000001
+maximum_energy_budget_defect = 0.00000001
