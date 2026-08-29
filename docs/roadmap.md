@@ -64,11 +64,12 @@ authorizes implementation.
 
 ## 3 — Disposable low-resolution Candidate H backend
 
-Candidate H WP1/WP2's fixed-gap residual, standalone HDA-003 assembly, and dense
-finite-difference Jacobian boundary are independently accepted for research progression
-at remotely verified gate `ee82ebe068bc8e800215b013f1526c7705a48f09`. This is not a
-solver or benchmark. WP3 is the next bounded research package; WP4 and later packages
-remain conditional on their preceding independent gates.
+Candidate H WP1–WP3's fixed-gap residual/Jacobian boundary and serial dense CPU oracle
+are independently accepted for research progression at remotely verified gate
+`dcc23e6f9ca7d659c566101b90a551804f671592`. This is a bounded `f64` fixed-gap research
+result, not a moving-gap result, benchmark, GPU backend, production solver selection,
+or universal convergence claim. WP4 is the next bounded research package; WP5 and
+later packages remain conditional on their preceding independent gates.
 
 Entry: the H discrete-invariant specification is independently accepted and a bounded
 implementation plan identifies every required diagnostic. The plan is complete and
@@ -77,8 +78,8 @@ Its eight bounded required corrections are incorporated and traced by the
 [plan-audit correction record](research/implementation/h-plan-audit-correction-record.md),
 but they still require targeted independent closure verification.
 
-**WP1/WP2 accepted for research progression; WP3 not yet implemented.** Only the
-bounded serial CPU-oracle WP3 package is authorized next. GPU work, renderer migration,
+**WP1–WP3 accepted for research progression; WP4 not yet implemented.** Only the
+bounded serial CPU-oracle WP4 package is authorized next. GPU work, renderer migration,
 numerical or performance claims, visual scoring, H/M comparison, and production-solver
 selection remain unauthorized. Any later research backend remains behind
 `SimulationBackend`. Rendering consumes representations and never input events

@@ -41,7 +41,7 @@ Editable configuration defaults to `assets/`. Override it with `LIQUID_LIGHT_ASS
 ## Direction and status
 
 The intended hardware direction is one desktop GPU with portable `wgpu` limits. No
-solver or performance result exists yet. [ADR 0006](docs/adr/0006-closed-saturated-thin-gap-cell.md)
+production solver or performance result exists yet. [ADR 0006](docs/adr/0006-closed-saturated-thin-gap-cell.md)
 selects a closed, saturated, two-liquid, variable-gap apparatus for the first research
 backend; it does not select the solver family. The bounded continuum work consists of a
 [common contract](docs/research/mathematics/common-continuum-contract.md),
@@ -77,15 +77,17 @@ eight bounded plan corrections. Their
 [correction record](docs/research/implementation/h-plan-audit-correction-record.md)
 maps the incorporated text while retaining the review's independent authorship.
 
-Candidate H WP1/WP2 is implemented and independently accepted for research progression
-at the remotely verified gate `ee82ebe068bc8e800215b013f1526c7705a48f09`.
-The slice remains a serial `f64` research instrument: it is not a solver,
-accepted-state generator, GPU backend, benchmark, or production selection. See the
-[implementation record](docs/research/implementation/h-cpu-residual-jacobian-slice.md),
-[final closure](docs/research/reviews/review-i-h-wp1-wp2-correction-closure-2.md), and
-[campaign ledger](docs/research/implementation/h-cpu-oracle-campaign-ledger.md).
+Candidate H WP1–WP3 is implemented and independently accepted for research progression
+at the remotely verified WP3 gate `dcc23e6f9ca7d659c566101b90a551804f671592`.
+The result is a bounded serial `f64`, dense, fixed-gap CPU research oracle. It is not a
+moving-gap result, benchmark, GPU backend, production solver selection, or universal
+convergence claim. See the WP3 [implementation record](docs/research/implementation/h-wp3-fixed-gap-oracle.md),
+[final closure](docs/research/reviews/review-l-h-wp3-final-correction-closure.md),
+[frozen evidence capsule](docs/research/evidence/h/wp3/fixed-gap-v3-review-k-corrections/README.md),
+[final correction record](docs/research/implementation/h-wp3-review-k-correction-record.md),
+and [campaign ledger](docs/research/implementation/h-cpu-oracle-campaign-ledger.md).
 
-Only bounded WP3 CPU-oracle research may proceed next. GPU work, renderer migration,
+Only bounded WP4 moving-gap CPU-oracle research may proceed next. GPU work, renderer migration,
 numerical or performance claims, visual scoring, H/M comparison, and production-solver
 selection remain unauthorized. The H/M
 comparison protocol remains deferred while M is not continuum-ready; production
