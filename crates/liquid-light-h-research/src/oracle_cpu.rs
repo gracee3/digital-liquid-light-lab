@@ -31,9 +31,10 @@ pub struct OldStateIdentity {
     pub run_id: String,
     pub q1: Vec<f64>,
     pub gap: Vec<f64>,
-    pub phase1_inventory: f64,
-    pub phase0_inventory: f64,
-    pub energy: f64,
+    pub phase1_inventory: Option<f64>,
+    pub phase0_inventory: Option<f64>,
+    pub energy: Option<f64>,
+    pub diagnostic_failure_code: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -136,12 +137,13 @@ pub fn solve_fixed_gap_card<S: FixedGapEvidenceSink>(
     evidence_sink: &mut S,
 ) -> FixedGapOracleResult {
     let c = card.card();
+    let old_state = old_state_identity(card);
     if let Err(error) = enforce_dense_envelope(card.grid().nx(), card.grid().ny()) {
         return failed_result(
             card,
             OracleDisposition::EnvelopeRejected,
             error.reason,
-            None,
+            Some(old_state),
             None,
             None,
         );
@@ -153,25 +155,22 @@ pub fn solve_fixed_gap_card<S: FixedGapEvidenceSink>(
                 card,
                 OracleDisposition::PreparationFailure,
                 error.reason,
-                None,
-                None,
-                None,
-            );
-        }
-    };
-    let old_state = match old_state_identity(card) {
-        Ok(identity) => identity,
-        Err(error) => {
-            return failed_result(
-                card,
-                OracleDisposition::PreparationFailure,
-                error.reason,
-                None,
+                Some(old_state),
                 None,
                 None,
             );
         }
     };
+    if let Some(code) = old_state.diagnostic_failure_code.clone() {
+        return failed_result(
+            card,
+            OracleDisposition::PreparationFailure,
+            &code,
+            Some(old_state),
+            None,
+            None,
+        );
+    }
     let controls = match controls_from_card(card) {
         Ok(controls) => controls,
         Err(error) => {
@@ -297,7 +296,7 @@ pub fn solve_fixed_gap_card<S: FixedGapEvidenceSink>(
         card,
         &residual,
         &diagnostics,
-        old_state.energy,
+        old_state.energy.expect("validated old-state energy"),
         accepted_energy,
     ) {
         return failed_result(
@@ -408,28 +407,41 @@ fn deterministic_initial_guess(
     old_constitutive.pack()
 }
 
-fn old_state_identity(card: &ResolvedRunCard) -> Result<OldStateIdentity, ResearchError> {
+fn old_state_identity(card: &ResolvedRunCard) -> OldStateIdentity {
     let c = card.card();
-    let total_gap = inventory(card.grid(), card.endpoint_gap())?;
-    let phase1 = inventory(card.grid(), &c.state.q1_old)?;
+    let total_gap = inventory(card.grid(), &c.step.b_old);
+    let phase1 = inventory(card.grid(), &c.state.q1_old);
     let energy = free_energy(
         card.grid(),
-        card.endpoint_gap(),
+        &c.step.b_old,
         &c.state.q1_old,
         &c.inputs.potential,
         c.inputs.c_gamma,
         c.inputs.ell,
         c.inputs.rho0,
         c.inputs.delta_rho,
-    )?;
-    Ok(OldStateIdentity {
+    );
+    let diagnostic_failure_code = total_gap
+        .as_ref()
+        .err()
+        .or_else(|| phase1.as_ref().err())
+        .or_else(|| energy.as_ref().err())
+        .map(|error| error.reason.to_owned());
+    let phase0 = total_gap
+        .as_ref()
+        .ok()
+        .zip(phase1.as_ref().ok())
+        .map(|(gap, phase)| gap - phase)
+        .filter(|value| value.is_finite());
+    OldStateIdentity {
         run_id: c.identity.run_id.clone(),
         q1: c.state.q1_old.clone(),
-        gap: card.endpoint_gap().to_vec(),
-        phase1_inventory: phase1,
-        phase0_inventory: total_gap - phase1,
-        energy,
-    })
+        gap: c.step.b_old.clone(),
+        phase1_inventory: phase1.ok(),
+        phase0_inventory: phase0,
+        energy: energy.ok(),
+        diagnostic_failure_code,
+    }
 }
 
 fn admission_diagnostics(
@@ -443,10 +455,28 @@ fn admission_diagnostics(
     let grid = card.grid();
     let phase1 = inventory(grid, &unknowns.q1_next)?;
     let source_total = inventory(grid, &c.inputs.source)?;
-    let phase1_expected = old.phase1_inventory + c.step.dt * source_total;
+    let old_phase1 = old.phase1_inventory.ok_or_else(|| {
+        ResearchError::new(
+            "old-state-diagnostic-unavailable-v1",
+            "old Phase 1 inventory is unavailable",
+        )
+    })?;
+    let old_phase0 = old.phase0_inventory.ok_or_else(|| {
+        ResearchError::new(
+            "old-state-diagnostic-unavailable-v1",
+            "old Phase 0 inventory is unavailable",
+        )
+    })?;
+    let old_energy = old.energy.ok_or_else(|| {
+        ResearchError::new(
+            "old-state-diagnostic-unavailable-v1",
+            "old energy is unavailable",
+        )
+    })?;
+    let phase1_expected = old_phase1 + c.step.dt * source_total;
     let total_gap = inventory(grid, card.endpoint_gap())?;
     let phase0 = total_gap - phase1;
-    let phase0_expected = old.phase0_inventory - c.step.dt * source_total;
+    let phase0_expected = old_phase0 - c.step.dt * source_total;
     let mut volume_closure = 0.0_f64;
     for i in 0..grid.cell_count() {
         let q0 = card.endpoint_gap()[i] - unknowns.q1_next[i];
@@ -511,16 +541,16 @@ fn admission_diagnostics(
         c.inputs.rho0,
         c.inputs.delta_rho,
     )?;
-    let energy_delta = accepted_energy - old.energy;
+    let energy_delta = accepted_energy - old_energy;
     let fixed_gap_chain_defect_signed = energy_delta - chemical_increment;
     let energy_budget_signed = energy_delta + c.step.dt * (darcy_dissipation + phase_dissipation)
         - c.step.dt * (force_work + source_work);
     let diagnostics = FixedGapAdmissionDiagnostics {
-        phase1_old_inventory: old.phase1_inventory,
+        phase1_old_inventory: old_phase1,
         phase1_accepted_inventory: phase1,
         phase1_expected_inventory: phase1_expected,
         phase1_inventory_error_signed: phase1 - phase1_expected,
-        phase0_old_inventory: old.phase0_inventory,
+        phase0_old_inventory: old_phase0,
         phase0_accepted_inventory: phase0,
         phase0_expected_inventory: phase0_expected,
         phase0_inventory_error_signed: phase0 - phase0_expected,

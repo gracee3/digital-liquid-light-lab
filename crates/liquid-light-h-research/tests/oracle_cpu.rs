@@ -1,5 +1,7 @@
 use liquid_light_h_research::calibration_cpu::run_calibration_study;
-use liquid_light_h_research::canonical_cpu::generate_canonical_suite;
+use liquid_light_h_research::canonical_cpu::{
+    generate_canonical_suite, parse_canonical_suite, run_oracle_failure_suite,
+};
 use liquid_light_h_research::newton_cpu::NewtonResult;
 use liquid_light_h_research::oracle_cpu::{
     FixedGapCheckpoint, FixedGapEvidenceSink, MemoryEvidenceSink, OracleDisposition,
@@ -144,7 +146,7 @@ fn two_cell_relaxation_calibration_is_nontrivial_and_admissible() {
     );
     let checkpoint = result.checkpoint.unwrap();
     assert_ne!(checkpoint.accepted_q1, card.card().state.q1_old);
-    assert!(checkpoint.accepted_energy < checkpoint.old_state.energy);
+    assert!(checkpoint.accepted_energy < checkpoint.old_state.energy.unwrap());
     assert!(checkpoint.diagnostics.darcy_dissipation >= 0.0);
     assert!(checkpoint.diagnostics.phase_dissipation > 0.0);
     assert!(checkpoint.diagnostics.energy_budget_signed.abs() < 1e-8);
@@ -161,11 +163,22 @@ fn nested_tolerance_plateau_is_below_independent_time_and_grid_changes() {
     assert_eq!(study.time_step_probes.len(), 2);
     assert!(study.plateau_below_independent_changes, "{study:?}");
     assert!(study.plateau_state_inf < study.time_step_separation_inf);
-    assert!(study.plateau_state_inf < study.grid_energy_separation_abs);
+    assert!(study.plateau_energy_abs < study.time_step_energy_separation_abs);
+    assert!(study.plateau_energy_abs < study.grid_energy_separation_abs);
+    assert_eq!(
+        study.grid_probe.diagnostic_id,
+        "accepted-free-energy-absolute-difference-v1"
+    );
+    assert_eq!(study.grid_probe.coarse_accepted_q1.len(), 2);
+    assert_eq!(study.grid_probe.fine_accepted_q1.len(), 4);
+    assert!(
+        (study.grid_probe.coarse_accepted_energy - study.grid_probe.fine_accepted_energy).abs()
+            > 0.0
+    );
 }
 
 #[test]
-fn canonical_suite_covers_multicell_phase0_source_relaxation_and_gauge() {
+fn canonical_suite_covers_exactly_labeled_fixed_gap_cases_and_test3_pair() {
     let calibration = RunCard::parse_and_validate(include_bytes!(
         "fixtures/run-cards/v1/wp3-calibration-two-cell-relaxation.toml"
     ))
@@ -175,7 +188,14 @@ fn canonical_suite_covers_multicell_phase0_source_relaxation_and_gauge() {
         include_bytes!("fixtures/run-cards/v1/wp3-canonical-suite.toml"),
     )
     .unwrap();
-    assert_eq!(generated.len(), 5);
+    assert_eq!(generated.len(), 7);
+    let suite = parse_canonical_suite(include_bytes!(
+        "fixtures/run-cards/v1/wp3-canonical-suite.toml"
+    ))
+    .unwrap();
+    assert_eq!(suite.deferrals.len(), 1);
+    assert_eq!(suite.deferrals[0].test_id, "test-11");
+    assert_eq!(suite.deferrals[0].disposition, "not-evaluated-wp3-v1");
     let mut accepted = Vec::new();
     for item in &generated {
         let mut sink = MemoryEvidenceSink::default();
@@ -195,11 +215,43 @@ fn canonical_suite_covers_multicell_phase0_source_relaxation_and_gauge() {
     }
     assert_eq!(accepted[0].accepted_q1, [0.5, 0.5]);
     assert_eq!(accepted[1].accepted_q1, [0.0, 0.0]);
-    assert!(accepted[2].accepted_energy < accepted[2].old_state.energy);
-    assert_ne!(accepted[3].accepted_q1, [0.5, 0.5]);
+    assert_eq!(accepted[2].accepted_q1, accepted[3].accepted_q1);
+    assert_eq!(
+        accepted[2]
+            .diagnostics
+            .phase1_inventory_error_signed
+            .to_bits(),
+        accepted[3]
+            .diagnostics
+            .phase1_inventory_error_signed
+            .to_bits()
+    );
+    assert!((accepted[2].accepted_energy - accepted[3].accepted_energy).abs() < 1.0e-14);
+    assert!(accepted[4].accepted_energy < accepted[4].old_state.energy.unwrap());
+    assert_ne!(accepted[5].accepted_q1, [0.5, 0.5]);
 
-    let gauge_card = &generated[4].resolved;
-    let checkpoint = &accepted[4];
+    let zero_step = prepare_fixed_gap_step_from_card(&generated[2].resolved).unwrap();
+    let tilt_step = prepare_fixed_gap_step_from_card(&generated[3].resolved).unwrap();
+    let zero_unknowns = Unknowns {
+        q1_next: accepted[2].accepted_q1.clone(),
+        mu_bar_q: accepted[2].accepted_mu_bar_q.clone(),
+        pressure: accepted[2].accepted_pressure.clone(),
+        lambda_p: accepted[2].accepted_lambda_p,
+    };
+    let tilt_unknowns = Unknowns {
+        q1_next: accepted[3].accepted_q1.clone(),
+        mu_bar_q: accepted[3].accepted_mu_bar_q.clone(),
+        pressure: accepted[3].accepted_pressure.clone(),
+        lambda_p: accepted[3].accepted_lambda_p,
+    };
+    let zero_residual = evaluate_schedule_r(&zero_step, &zero_unknowns).unwrap();
+    let tilt_residual = evaluate_schedule_r(&tilt_step, &tilt_unknowns).unwrap();
+    assert_eq!(zero_residual.total_flux, tilt_residual.total_flux);
+    assert_eq!(zero_residual.phase_flux, tilt_residual.phase_flux);
+    assert_eq!(accepted[2].accepted_pressure, accepted[3].accepted_pressure);
+
+    let gauge_card = &generated[6].resolved;
+    let checkpoint = &accepted[6];
     let step = prepare_fixed_gap_step_from_card(gauge_card).unwrap();
     let baseline = Unknowns {
         q1_next: checkpoint.accepted_q1.clone(),
@@ -226,5 +278,38 @@ fn canonical_suite_covers_multicell_phase0_source_relaxation_and_gauge() {
         let mut sink = MemoryEvidenceSink::default();
         let phase0 = solve_fixed_gap_card(&generated[1].resolved, &mut sink);
         assert_eq!(phase0.checkpoint.unwrap().accepted_q1, [0.0, 0.0]);
+    }
+}
+
+#[test]
+fn test15_oracle_failure_suite_identifies_and_preserves_old_state() {
+    let calibration = RunCard::parse_and_validate(include_bytes!(
+        "fixtures/run-cards/v1/wp3-calibration-two-cell-relaxation.toml"
+    ))
+    .unwrap();
+    let suite = run_oracle_failure_suite(&calibration).unwrap();
+    assert!(!suite.nonfinite_preflight.solver_invoked);
+    assert!(suite.nonfinite_preflight.old_state_unchanged);
+    assert_eq!(
+        suite.nonfinite_preflight.failure_code,
+        "invalid-run-card-state-v1"
+    );
+    for case in [
+        suite.envelope_failure,
+        suite.preparation_failure,
+        suite.old_state_diagnostic_failure,
+        suite.iteration_cap_failure,
+        suite.admission_failure,
+        suite.evidence_write_failure,
+    ] {
+        assert!(case.result.old_state.is_some(), "{}", case.case_id);
+        assert!(case.result.old_state_unchanged, "{}", case.case_id);
+        assert!(case.result.checkpoint.is_none(), "{}", case.case_id);
+        let resolved = RunCard::parse_and_validate(case.resolved_card_bytes.as_bytes()).unwrap();
+        let identity = case.result.old_state.unwrap();
+        assert!(!identity.run_id.is_empty());
+        assert_eq!(identity.run_id, resolved.card().identity.run_id);
+        assert_eq!(identity.q1, resolved.card().state.q1_old);
+        assert_eq!(identity.gap, resolved.card().step.b_old);
     }
 }

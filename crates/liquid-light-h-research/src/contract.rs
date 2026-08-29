@@ -488,7 +488,7 @@ impl RunCard {
                 .calibration_time_step_levels
                 .windows(2)
                 .any(|pair| pair[1] <= pair[0])
-            || card.solver.calibration_grid_probe != "two-cell-gradient-energy-v1"
+            || card.solver.calibration_grid_probe != "solved-linear-profile-energy-2x1-4x1-v1"
             || !hash_or_calibration_placeholder(&card.solver.calibration_card_sha256)
             || !hash_or_calibration_placeholder(&card.solver.calibration_evidence_sha256)
             || card.solver.linear_contract != "h-dense-linear-result-v1"
