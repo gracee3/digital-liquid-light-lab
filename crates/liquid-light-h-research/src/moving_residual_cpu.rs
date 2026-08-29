@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-use crate::contract::{Grid, ResearchError, ResolvedRunCard};
+use crate::contract::{CertifiedGapIncrement, Grid, ResearchError, ResolvedRunCard};
 use crate::gap_cpu::{AdmittedGapHistory, compile_gap_history};
 use crate::operators_cpu::{
     divergence, gradient, harmonic_positive, interpolate, interpolation_adjoint, quartic_w,
@@ -30,6 +30,28 @@ impl MovingGapStep {
     pub fn history(&self) -> &AdmittedGapHistory {
         &self.history
     }
+
+    pub fn certified_line_gap(&self, theta: f64) -> Result<Vec<f64>, ResearchError> {
+        if !theta.is_finite() || !(0.0..=1.0).contains(&theta) {
+            return Err(ResearchError::new(
+                "invalid-quadrature-node-v1",
+                "line parameter is outside [0,1]",
+            ));
+        }
+        let gap = self
+            .b_old
+            .iter()
+            .zip(self.history.delta_b())
+            .map(|(old, increment)| old + theta * increment)
+            .collect::<Vec<_>>();
+        if gap.iter().any(|value| !value.is_finite() || *value <= 0.0) {
+            return Err(ResearchError::new(
+                "invalid-gap-domain-v1",
+                "certified line gap is nonfinite or nonpositive",
+            ));
+        }
+        Ok(gap)
+    }
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -56,7 +78,11 @@ impl IntegratedFaceVolume {
         &self.values
     }
 
-    fn form(grid: &Grid, dt: f64, total_flux: &[f64]) -> Result<Self, ResearchError> {
+    pub fn from_total_flux(
+        grid: &Grid,
+        dt: f64,
+        total_flux: &[f64],
+    ) -> Result<Self, ResearchError> {
         if total_flux.len() != grid.face_count()
             || !dt.is_finite()
             || dt <= 0.0
@@ -100,13 +126,14 @@ impl IntegratedFaceVolume {
         })
     }
 
-    fn scatter(
+    pub fn scatter_certified(
         &self,
         grid: &Grid,
-        delta_v: &[f64],
+        gap: &CertifiedGapIncrement,
         dt: f64,
         lambda_p: f64,
     ) -> Result<Vec<f64>, ResearchError> {
+        let delta_v = gap.delta_v();
         if delta_v.len() != grid.cell_count() || !lambda_p.is_finite() {
             return Err(ResearchError::new(
                 "invalid-continuity-input-v1",
@@ -267,10 +294,11 @@ pub fn evaluate_schedule_r_moving(
         diffusive_flux[face] = -mobility_face[face] * chemical_gradient[face];
         phase_flux[face] = face_phase[face] * total_flux[face] + diffusive_flux[face];
     }
-    let integrated_face_volume = IntegratedFaceVolume::form(&step.grid, step.dt, &total_flux)?;
-    let r_cont = integrated_face_volume.scatter(
+    let integrated_face_volume =
+        IntegratedFaceVolume::from_total_flux(&step.grid, step.dt, &total_flux)?;
+    let r_cont = integrated_face_volume.scatter_certified(
         &step.grid,
-        step.history.gap().delta_v(),
+        step.history.gap(),
         step.dt,
         unknowns.lambda_p,
     )?;
@@ -282,7 +310,7 @@ pub fn evaluate_schedule_r_moving(
         })
         .collect::<Vec<_>>();
     let quadrature = integrate_avf(panels, n, |theta| {
-        evaluate_variations(step, &unknowns.q1_next, theta)
+        evaluate_variations_at_theta(step, &unknowns.q1_next, theta)
     })?;
     let r_mu = unknowns
         .mu_bar_q
@@ -329,7 +357,7 @@ pub fn evaluate_schedule_r_moving(
     })
 }
 
-fn evaluate_variations(
+pub fn evaluate_variations_at_theta(
     step: &MovingGapStep,
     q1_next: &[f64],
     theta: f64,
@@ -341,10 +369,9 @@ fn evaluate_variations(
         ));
     }
     let n = step.grid.cell_count();
-    let mut gap = vec![0.0; n];
+    let gap = step.certified_line_gap(theta)?;
     let mut phi = vec![0.0; n];
     for cell in 0..n {
-        gap[cell] = step.b_old[cell] + theta * (step.b_next[cell] - step.b_old[cell]);
         let q = step.q1_old[cell] + theta * (q1_next[cell] - step.q1_old[cell]);
         if !gap[cell].is_finite() || gap[cell] <= 0.0 || !q.is_finite() {
             return Err(ResearchError::new(
@@ -421,9 +448,9 @@ fn evaluate_fixed_reduction(
         },
     )?;
     let residual: ResidualEvaluation = evaluate_schedule_r(&fixed, unknowns)?;
-    let (_, chi_average) = evaluate_variations(step, &unknowns.q1_next, 0.5)?;
+    let (_, chi_average) = evaluate_variations_at_theta(step, &unknowns.q1_next, 0.5)?;
     let integrated_face_volume =
-        IntegratedFaceVolume::form(&step.grid, step.dt, &residual.total_flux)?;
+        IntegratedFaceVolume::from_total_flux(&step.grid, step.dt, &residual.total_flux)?;
     let mu_average = unknowns
         .mu_bar_q
         .iter()

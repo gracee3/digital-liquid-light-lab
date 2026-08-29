@@ -346,6 +346,29 @@ pub struct PotentialEventCard {
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
+pub struct GapPathCard {
+    pub temporal_contract: String,
+    pub spatial_contract: String,
+    pub cell_average_contract: String,
+    pub cycle_id: String,
+    pub cycle_duration: f64,
+    pub cycle_fraction_start: f64,
+    pub cycle_fraction_end: f64,
+    pub signed_amplitude: f64,
+    pub spatial_shape: Vec<f64>,
+    pub spatial_shape_hash: String,
+    pub gaussian_positive_center: Vec<f64>,
+    pub gaussian_negative_center: Vec<f64>,
+    pub gaussian_sigma: f64,
+    pub temporal_probe_count: usize,
+    pub require_rest_start: bool,
+    pub require_rest_end: bool,
+    pub command_lobe_cells: Vec<usize>,
+    pub compensation_lobe_cells: Vec<usize>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct MovingGapCard {
     pub contract: String,
     pub raw_trace_id: String,
@@ -353,6 +376,7 @@ pub struct MovingGapCard {
     pub admitted_trace_id: String,
     pub raw_requested_delta_b: Vec<f64>,
     pub paired_cells: Vec<GapPairCard>,
+    pub path: GapPathCard,
     pub endpoint_hash: String,
     pub endpoint_hash_contract: String,
     pub minimum_gap: f64,
@@ -375,8 +399,13 @@ pub struct MovingGapCard {
     pub maximum_panels: usize,
     pub solution_change_tolerance: f64,
     pub derivative_difference_tolerance: f64,
-    pub chain_defect_tolerance: f64,
-    pub chain_change_tolerance: f64,
+    pub normalization_contract: String,
+    pub energy_reference: f64,
+    pub time_reference: f64,
+    pub chain_defect_normalized_tolerance: f64,
+    pub chain_change_normalized_tolerance: f64,
+    pub corrected_budget_normalized_tolerance: f64,
+    pub potential_event_normalized_tolerance: f64,
     pub potential_event: PotentialEventCard,
     pub pigment_disposition: String,
 }
@@ -618,14 +647,42 @@ impl RunCard {
                 moving.declared_inertial_time,
                 moving.solution_change_tolerance,
                 moving.derivative_difference_tolerance,
-                moving.chain_defect_tolerance,
-                moving.chain_change_tolerance,
+                moving.chain_defect_normalized_tolerance,
+                moving.chain_change_normalized_tolerance,
+                moving.corrected_budget_normalized_tolerance,
+                moving.potential_event_normalized_tolerance,
             ];
-            if moving.contract != "h-moving-gap-controls-v1"
+            let path = &moving.path;
+            if moving.contract != "h-moving-gap-controls-v2"
                 || moving.raw_trace_id.is_empty()
                 || moving.pairing_id.is_empty()
                 || moving.admitted_trace_id.is_empty()
                 || moving.raw_requested_delta_b.len() != n
+                || path.spatial_shape.len() != n
+                || path.spatial_shape_hash != path_shape_bits_identity(&path.spatial_shape)
+                || path.cell_average_contract != "midpoint-16x16-cell-average-v1"
+                || path.cycle_id.is_empty()
+                || !path.cycle_duration.is_finite()
+                || path.cycle_duration <= 0.0
+                || !path.cycle_fraction_start.is_finite()
+                || !path.cycle_fraction_end.is_finite()
+                || !(0.0..=1.0).contains(&path.cycle_fraction_start)
+                || !(0.0..=1.0).contains(&path.cycle_fraction_end)
+                || path.cycle_fraction_end <= path.cycle_fraction_start
+                || !path.signed_amplitude.is_finite()
+                || path.spatial_shape.iter().any(|value| !value.is_finite())
+                || path.gaussian_positive_center.len() != 2
+                || path.gaussian_negative_center.len() != 2
+                || path
+                    .gaussian_positive_center
+                    .iter()
+                    .chain(&path.gaussian_negative_center)
+                    .any(|value| !value.is_finite() || !(0.0..=1.0).contains(value))
+                || !path.gaussian_sigma.is_finite()
+                || path.gaussian_sigma <= 0.0
+                || path.temporal_probe_count < 3
+                || path.temporal_probe_count > 4097
+                || path.temporal_probe_count % 2 == 0
                 || moving.potential_event.contract != "h-between-state-potential-event-v1"
                 || moving.potential_event.before.len() != n
                 || moving.potential_event.after.len() != n
@@ -643,6 +700,11 @@ impl RunCard {
                 || moving.initial_guess_policy
                     != "old-phase-fraction-on-admitted-endpoint-plus-source-v1"
                 || moving.outer_continuation_policy != "one-two-four-uncommitted-until-refined-v1"
+                || moving.normalization_contract != "h-moving-work-normalization-v1"
+                || !moving.energy_reference.is_finite()
+                || moving.energy_reference <= 0.0
+                || !moving.time_reference.is_finite()
+                || moving.time_reference <= 0.0
                 || moving.pigment_disposition != "not-evaluated-wp4-v1"
                 || moving
                     .raw_requested_delta_b
@@ -677,6 +739,41 @@ impl RunCard {
                 }
                 used[pair.command_cell] = true;
                 used[pair.compensation_cell] = true;
+            }
+            let mut lobe_membership = vec![0_u8; n];
+            for &cell in &path.command_lobe_cells {
+                if cell >= n || lobe_membership[cell] != 0 {
+                    return Err(ResearchError::new(
+                        "invalid-gap-path-lobe-v1",
+                        "command-lobe cells must be distinct and in range",
+                    ));
+                }
+                lobe_membership[cell] = 1;
+            }
+            for &cell in &path.compensation_lobe_cells {
+                if cell >= n || lobe_membership[cell] != 0 {
+                    return Err(ResearchError::new(
+                        "invalid-gap-path-lobe-v1",
+                        "compensation-lobe cells must be distinct and in range",
+                    ));
+                }
+                lobe_membership[cell] = 2;
+            }
+            if path.command_lobe_cells.is_empty()
+                || path.compensation_lobe_cells.is_empty()
+                || !path
+                    .compensation_lobe_cells
+                    .contains(&card.step.dependent_cell)
+                || path
+                    .spatial_shape
+                    .iter()
+                    .enumerate()
+                    .any(|(cell, value)| value.to_bits() != 0 && lobe_membership[cell] == 0)
+            {
+                return Err(ResearchError::new(
+                    "invalid-gap-path-lobe-v1",
+                    "path lobes do not cover motion or the dependent compensation cell",
+                ));
             }
         }
         if card.step.nondependent_order.len() + 1 != n {
@@ -728,6 +825,16 @@ fn hash_or_calibration_placeholder(value: &str) -> bool {
 
 pub fn endpoint_bits_identity(values: &[f64]) -> String {
     let mut identity = String::from("endpoint-f64-bits-v1");
+    for value in values {
+        use std::fmt::Write;
+        write!(&mut identity, ":{:016x}", value.to_bits())
+            .expect("writing to a String cannot fail");
+    }
+    identity
+}
+
+pub fn path_shape_bits_identity(values: &[f64]) -> String {
+    let mut identity = String::from("gap-path-shape-f64-bits-v1");
     for value in values {
         use std::fmt::Write;
         write!(&mut identity, ":{:016x}", value.to_bits())

@@ -46,6 +46,9 @@ pub struct QuadratureComparison {
     pub coarse_chain_defect_signed: f64,
     pub refined_chain_defect_signed: f64,
     pub chain_defect_change_abs: f64,
+    pub coarse_chain_defect_normalized: f64,
+    pub refined_chain_defect_normalized: f64,
+    pub chain_defect_normalized_change_abs: f64,
     pub solution_passed: bool,
     pub derivative_passed: bool,
     pub chain_abs_passed: bool,
@@ -153,8 +156,13 @@ pub fn solve_moving_gap_card<S: MovingGapEvidenceSink>(
     }
     let potential_event = match evaluate_potential_event(card) {
         Ok(event)
-            if event.identity_defect_signed.abs()
-                <= card.card().solver.maximum_energy_budget_defect =>
+            if event.normalized_identity_defect
+                <= card
+                    .card()
+                    .moving_gap
+                    .as_ref()
+                    .expect("moving card")
+                    .potential_event_normalized_tolerance =>
         {
             event
         }
@@ -573,6 +581,8 @@ fn compare_quadrature(
     let chi_difference_relative_inf = relative_inf(&coarse.chi_average, &refined.chi_average);
     let chain_defect_change_abs =
         (refined_work.chain_defect_signed - coarse_work.chain_defect_signed).abs();
+    let chain_defect_normalized_change_abs =
+        (refined_work.chain_defect_normalized - coarse_work.chain_defect_normalized).abs();
     QuadratureComparison {
         coarse_panels: coarse.quadrature.as_ref().map_or(0, |value| value.panels),
         refined_panels: refined.quadrature.as_ref().map_or(0, |value| value.panels),
@@ -582,11 +592,16 @@ fn compare_quadrature(
         coarse_chain_defect_signed: coarse_work.chain_defect_signed,
         refined_chain_defect_signed: refined_work.chain_defect_signed,
         chain_defect_change_abs,
+        coarse_chain_defect_normalized: coarse_work.chain_defect_normalized,
+        refined_chain_defect_normalized: refined_work.chain_defect_normalized,
+        chain_defect_normalized_change_abs,
         solution_passed: solution_change_relative_inf <= controls.solution_change_tolerance,
         derivative_passed: mu_difference_relative_inf.max(chi_difference_relative_inf)
             <= controls.derivative_difference_tolerance,
-        chain_abs_passed: refined_work.chain_defect_signed.abs() <= controls.chain_defect_tolerance,
-        chain_change_passed: chain_defect_change_abs <= controls.chain_change_tolerance,
+        chain_abs_passed: refined_work.chain_defect_normalized
+            <= controls.chain_defect_normalized_tolerance,
+        chain_change_passed: chain_defect_normalized_change_abs
+            <= controls.chain_change_normalized_tolerance,
     }
 }
 
@@ -697,14 +712,20 @@ fn admission_passes(
         && diagnostics.darcy_face_residual_inf <= face_tolerance
         && diagnostics.diffusive_face_residual_inf <= face_tolerance
         && diagnostics.phase_face_residual_inf <= face_tolerance
-        && work.defect_corrected_budget_signed.abs() <= solver.maximum_energy_budget_defect
-        && work.chain_defect_signed.abs()
+        && work.defect_corrected_budget_normalized
             <= card
                 .card()
                 .moving_gap
                 .as_ref()
                 .expect("moving card")
-                .chain_defect_tolerance
+                .corrected_budget_normalized_tolerance
+        && work.chain_defect_normalized
+            <= card
+                .card()
+                .moving_gap
+                .as_ref()
+                .expect("moving card")
+                .chain_defect_normalized_tolerance
 }
 
 fn newton_controls_from_card(card: &ResolvedRunCard) -> Result<NewtonControls, ResearchError> {

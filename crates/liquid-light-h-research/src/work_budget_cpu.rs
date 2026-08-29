@@ -20,6 +20,8 @@ pub struct PotentialWorkEvent {
     pub direct_energy_jump: f64,
     pub density_integral_work: f64,
     pub identity_defect_signed: f64,
+    pub normalized_identity_defect: f64,
+    pub normalization_contract: &'static str,
     pub ordering: &'static str,
 }
 
@@ -32,6 +34,7 @@ pub struct MovingWorkBudget {
     pub chemical_increment: f64,
     pub gap_conjugate_increment: f64,
     pub chain_defect_signed: f64,
+    pub chain_defect_normalized: f64,
     pub darcy_dissipation: f64,
     pub phase_dissipation: f64,
     pub force_work: f64,
@@ -42,6 +45,11 @@ pub struct MovingWorkBudget {
     pub gap_work_power: f64,
     pub raw_budget_signed: f64,
     pub defect_corrected_budget_signed: f64,
+    pub raw_budget_normalized: f64,
+    pub defect_corrected_budget_normalized: f64,
+    pub energy_reference: f64,
+    pub time_reference: f64,
+    pub normalization_contract: &'static str,
 }
 
 pub fn evaluate_potential_event(
@@ -84,12 +92,15 @@ pub fn evaluate_potential_event(
     }
     let direct_energy_jump = energy_after - energy_before;
     let identity_defect_signed = direct_energy_jump - density_integral_work;
+    let normalized_identity_defect = identity_defect_signed.abs()
+        / (direct_energy_jump.abs() + density_integral_work.abs() + moving.energy_reference);
     if [
         energy_before,
         energy_after,
         direct_energy_jump,
         density_integral_work,
         identity_defect_signed,
+        normalized_identity_defect,
     ]
     .iter()
     .any(|value| !value.is_finite())
@@ -110,6 +121,8 @@ pub fn evaluate_potential_event(
         direct_energy_jump,
         density_integral_work,
         identity_defect_signed,
+        normalized_identity_defect,
+        normalization_contract: "h-moving-work-normalization-v1",
         ordering: "fixed-state-potential-event-before-fixed-potential-schedule-r-v1",
     })
 }
@@ -147,14 +160,9 @@ pub fn evaluate_moving_work_budget(
         .zip(&step.q1_old)
         .map(|(next, old)| next - old)
         .collect::<Vec<_>>();
-    let b_increment = step
-        .b_next
-        .iter()
-        .zip(&step.b_old)
-        .map(|(next, old)| next - old)
-        .collect::<Vec<_>>();
+    let b_increment = step.history().delta_b();
     let chemical_increment = cell_inner(card.grid(), &residual.mu_average, &q_increment)?;
-    let gap_conjugate_increment = cell_inner(card.grid(), &residual.chi_average, &b_increment)?;
+    let gap_conjugate_increment = cell_inner(card.grid(), &residual.chi_average, b_increment)?;
     let energy_delta = accepted_energy - old_energy;
     let chain_defect_signed = energy_delta - chemical_increment - gap_conjugate_increment;
 
@@ -184,6 +192,36 @@ pub fn evaluate_moving_work_budget(
         - gap_work_power
         - source_work;
     let defect_corrected_budget_signed = raw_budget_signed - chain_defect_signed / step.dt;
+    let moving = c.moving_gap.as_ref().expect("validated moving card");
+    let chain_defect_normalized = normalized_chain_defect(
+        energy_delta,
+        chemical_increment,
+        gap_conjugate_increment,
+        chain_defect_signed,
+        moving.energy_reference,
+    )?;
+    let raw_budget_normalized = normalized_energy_budget(
+        raw_budget_signed,
+        energy_delta / step.dt,
+        darcy_dissipation,
+        phase_dissipation,
+        force_work,
+        gap_work_power,
+        source_work,
+        0.0,
+        moving.energy_reference / moving.time_reference,
+    )?;
+    let defect_corrected_budget_normalized = normalized_energy_budget(
+        defect_corrected_budget_signed,
+        energy_delta / step.dt,
+        darcy_dissipation,
+        phase_dissipation,
+        force_work,
+        gap_work_power,
+        source_work,
+        chain_defect_signed / step.dt,
+        moving.energy_reference / moving.time_reference,
+    )?;
     let values = [
         old_energy,
         accepted_energy,
@@ -201,6 +239,9 @@ pub fn evaluate_moving_work_budget(
         gap_work_power,
         raw_budget_signed,
         defect_corrected_budget_signed,
+        chain_defect_normalized,
+        raw_budget_normalized,
+        defect_corrected_budget_normalized,
     ];
     if values.iter().any(|value| !value.is_finite()) {
         return Err(ResearchError::new(
@@ -222,6 +263,7 @@ pub fn evaluate_moving_work_budget(
         chemical_increment,
         gap_conjugate_increment,
         chain_defect_signed,
+        chain_defect_normalized,
         darcy_dissipation,
         phase_dissipation,
         force_work,
@@ -232,5 +274,95 @@ pub fn evaluate_moving_work_budget(
         gap_work_power,
         raw_budget_signed,
         defect_corrected_budget_signed,
+        raw_budget_normalized,
+        defect_corrected_budget_normalized,
+        energy_reference: moving.energy_reference,
+        time_reference: moving.time_reference,
+        normalization_contract: "h-moving-work-normalization-v1",
     })
+}
+
+pub fn normalized_energy_budget(
+    signed_residual: f64,
+    energy_rate: f64,
+    darcy_dissipation: f64,
+    phase_dissipation: f64,
+    force_work: f64,
+    gap_work: f64,
+    source_work: f64,
+    chain_rate: f64,
+    reference_power: f64,
+) -> Result<f64, ResearchError> {
+    let inputs = [
+        signed_residual,
+        energy_rate,
+        darcy_dissipation,
+        phase_dissipation,
+        force_work,
+        gap_work,
+        source_work,
+        chain_rate,
+        reference_power,
+    ];
+    if inputs.iter().any(|value| !value.is_finite()) || reference_power <= 0.0 {
+        return Err(ResearchError::new(
+            "moving-work-normalization-invalid-v1",
+            "budget normalization inputs must be finite with positive reference power",
+        ));
+    }
+    let denominator = energy_rate.abs()
+        + darcy_dissipation.abs()
+        + phase_dissipation.abs()
+        + force_work.abs()
+        + gap_work.abs()
+        + source_work.abs()
+        + chain_rate.abs()
+        + reference_power;
+    let value = signed_residual.abs() / denominator;
+    if value.is_finite() {
+        Ok(value)
+    } else {
+        Err(ResearchError::new(
+            "moving-work-normalization-invalid-v1",
+            "budget normalization produced a nonfinite value",
+        ))
+    }
+}
+
+pub fn normalized_chain_defect(
+    energy_delta: f64,
+    chemical_increment: f64,
+    gap_conjugate_increment: f64,
+    chain_defect_signed: f64,
+    energy_reference: f64,
+) -> Result<f64, ResearchError> {
+    if [
+        energy_delta,
+        chemical_increment,
+        gap_conjugate_increment,
+        chain_defect_signed,
+        energy_reference,
+    ]
+    .iter()
+    .any(|value| !value.is_finite())
+        || energy_reference <= 0.0
+    {
+        return Err(ResearchError::new(
+            "moving-work-normalization-invalid-v1",
+            "chain normalization inputs must be finite with positive reference energy",
+        ));
+    }
+    let denominator = energy_delta.abs()
+        + chemical_increment.abs()
+        + gap_conjugate_increment.abs()
+        + energy_reference;
+    let value = chain_defect_signed.abs() / denominator;
+    if value.is_finite() {
+        Ok(value)
+    } else {
+        Err(ResearchError::new(
+            "moving-work-normalization-invalid-v1",
+            "chain normalization produced a nonfinite value",
+        ))
+    }
 }
