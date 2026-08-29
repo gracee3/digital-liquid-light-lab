@@ -1,0 +1,49 @@
+schema = "dlll.h-wp4-moving-gap-diagnostics.v1"
+source = "eb2625266c637125480afbde39c4bb463ba1e270"
+canonical_run_id = "wp4-canonical-uniform-phase-press-lift-v1"
+accepted_panels = 2
+quadrature_evaluations = 16
+chain_defect_signed = 1.0842021724855044e-19
+raw_budget_signed = 0.0
+corrected_budget_signed = -1.0842021724855044e-18
+gap_work_direct = 0.0015002250140631565
+force_work = 0.0005000000000000002
+source_work = 0.0034852082967980875
+press_return_q1_error_inf = 0.0
+fixed_gap_residual_difference_inf = 0.0
+fixed_gap_used_quadrature = false
+pigment_disposition = "not-evaluated-wp4-v1"
+
+[potential_event]
+q1_difference_inf = 0.0
+total_flux_difference_inf = 0.0
+phase_flux_difference_inf = 0.0
+pressure_difference_inf = 0.0
+potential_work = 2.0
+direct_energy_jump = 2.0
+identity_defect_signed = 0.0
+density_matched_relative_null_passed = true
+
+[gl8]
+native_node_count = 8
+native_weight_count = 8
+symmetric = true
+positive = true
+weight_sum = 2.0
+maximum_monomial_error_degree_0_through_15 = 5.551115123125783e-17
+
+[hda003]
+structural_sum_bits = 0
+divided_rate_sum_dt_tenth = -4.235164736271502e-22
+divided_rate_sum_dt_sixtieth = -3.3881317890172014e-21
+exterior_positive_zero = true
+
+[failures]
+gap_rate = "gap-rate-rejected-v1"
+gap_slope = "gap-slope-rejected-v1"
+gap_positivity = "gap-positivity-rejected-v1"
+gap_global_volume = "gap-global-volume-rejected-v1"
+nonfinite_control = "invalid-moving-gap-control-v1"
+quadrature_exhaustion = "moving-quadrature-exhausted-v1"
+all_old_states_unchanged = true
+all_checkpoints_absent = true

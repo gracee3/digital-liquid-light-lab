@@ -1,0 +1,66 @@
+schema = "dlll.h-gate-decision.v1"
+candidate = "H"
+gate = "wp4-moving-gap"
+disposition = "pending-independent-review"
+review_authority = "fresh-one-file-wp4-review-required"
+implementation_freeze = "eb2625266c637125480afbde39c4bb463ba1e270"
+evidence_source = "eb2625266c637125480afbde39c4bb463ba1e270"
+raw_evidence_root = "target/h-research/evidence/wp4-moving-gap/eb2625266c637125480afbde39c4bb463ba1e270"
+superseded_failed_evidence_source = "503438749fd2b48a9479cee2a2925914bb08d4e2"
+superseded_failure = "evidence-serialization-v1-u64-out-of-range"
+canonical_run_id = "wp4-canonical-uniform-phase-press-lift-v1"
+canonical_card_sha256 = "86342e4928a2a511681351b4be4f89af2eaa742b7b7c27df6b30cb01aec6ebab"
+resolved_card_count = 10
+moving_gap_contract = "h-moving-gap-controls-v1"
+quadrature_contract = "composite-gl8-panel-doubling-v1"
+potential_event_contract = "h-between-state-potential-event-v1"
+continuity_reduction = "dependent-last-integrated-face-v1"
+evidence_format = "h-evidence-json-v1"
+evidence_serializer = "serde_json-1.0.145"
+pigment_disposition = "not-evaluated-wp4-v1"
+wp5_authorized = false
+
+[canonical_result]
+outcome = "accepted"
+accepted_panels = 2
+quadrature_evaluations = 16
+checkpoint_atomic = true
+deterministic_replay = true
+press_return_q1_error_inf = 0.0
+fixed_gap_residual_difference_inf = 0.0
+strict_quadrature_disposition = "QuadratureExhausted"
+strict_quadrature_reason = "moving-quadrature-exhausted-v1"
+
+[dependencies]
+faer = "0.24.4"
+faer_features = ["std", "linalg"]
+faer_parallelism = "Par::Seq"
+serde_json = "1.0.145"
+rayon_resolved = false
+sparse_features_resolved = false
+npy_resolved = false
+license_audit = "pass"
+
+[validation]
+focused_parallel = "pass"
+focused_serial = "pass"
+workspace_all_targets_check = "pass"
+workspace_all_targets_test = "pass"
+workspace_all_targets_serial = "pass"
+clippy_warnings_denied = "pass"
+documentation_tests = "pass"
+relative_markdown_links_and_fragments = "pass"
+implementation_path_allowlist = "pass"
+raw_artifact_hashes = "pass"
+just_validate = "pass"
+
+[scope]
+gpu_discovery = false
+desktop_execution = false
+pigment = false
+manufactured_convergence = false
+performance = false
+production = false
+wp5 = false
+wp6 = false
+wp7 = false
