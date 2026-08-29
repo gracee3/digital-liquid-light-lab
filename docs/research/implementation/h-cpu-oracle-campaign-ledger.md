@@ -1,6 +1,6 @@
 # Candidate H CPU-oracle campaign ledger
 
-Status: **WP1–WP3 remotely promoted; WP4 pending**
+Status: **WP1–WP4 remotely promoted; WP5 bounded scale gate next**
 
 Date: 2026-08-28
 
@@ -42,10 +42,35 @@ evidence. Test 11 and the between-state potential-jump subcase are explicitly no
 evaluated in WP3 and remain deferred; no moving-gap, manufactured-convergence, GPU,
 benchmark, production-solver, or universal convergence claim follows.
 
+## WP4 moving-gap CPU-oracle gate
+
+- accepted gate SHA: `5960b5e2643d2f2886de274ea32b98c32039128b`;
+- verified remote ref: `origin/research/candidate-h-cpu-oracle` at the same SHA;
+- remote verification occurred before this administrative status update;
+- final correction evidence source SHA:
+  `a91968057082732e9a4e57e127629b2f63cb1a79`;
+- superseding capsule:
+  [`moving-gap-v2-review-m-corrections`](../evidence/h/wp4/moving-gap-v2-review-m-corrections/README.md);
+- final independent conclusion: **WP4 moving-gap CPU oracle is accepted for research
+  progression to WP5.**
+
+The linear ancestry retains the moving-gap implementation and first capsule, the
+full-`u64` evidence-serialization correction, independent Review M, all five Review M
+corrections, the superseding capsule, and independent Review N. Accepted evidence binds
+the smooth rest-to-rest Test 4 path, immutable certified increment, normalized
+chain/work gates, between-state potential ordering, GL8 continuation, production
+HDA-003 rows, three-cell independent `mu`/`chi_b` anchor, atomic failure, and the dense
+envelope. The accepted scope remains serial `f64` and `nx<=16`, `ny<=16`, `N<=256`.
+Pigment, manufactured convergence, above-envelope dense solves, a sparse/reference
+path, GPU, benchmark, performance, production-solver, and universal regime claims are
+not authorized by this gate.
+
 ## Worktree and preservation record
 
 Each accepted gate was validated, pushed, and verified before its completed worktrees
-were removed normally. The campaign now uses the protected checkout and
+were removed normally. WP4's generated/ignored worktree outputs were removed with its
+completed worktrees after the tracked capsule and remote ancestry were verified. The
+campaign now uses the protected checkout and
 `/home/emmy/digital-liquid-light-lab-h-cpu-oracle`. `main`, Candidate M, product code,
 renderer/WGSL code, GPU/server state, and protected visual-reference files were not
 modified by the campaign.

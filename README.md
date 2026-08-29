@@ -77,17 +77,21 @@ eight bounded plan corrections. Their
 [correction record](docs/research/implementation/h-plan-audit-correction-record.md)
 maps the incorporated text while retaining the review's independent authorship.
 
-Candidate H WP1–WP3 is implemented and independently accepted for research progression
-at the remotely verified WP3 gate `dcc23e6f9ca7d659c566101b90a551804f671592`.
-The result is a bounded serial `f64`, dense, fixed-gap CPU research oracle. It is not a
-moving-gap result, benchmark, GPU backend, production solver selection, or universal
-convergence claim. See the WP3 [implementation record](docs/research/implementation/h-wp3-fixed-gap-oracle.md),
-[final closure](docs/research/reviews/review-l-h-wp3-final-correction-closure.md),
-[frozen evidence capsule](docs/research/evidence/h/wp3/fixed-gap-v3-review-k-corrections/README.md),
-[final correction record](docs/research/implementation/h-wp3-review-k-correction-record.md),
+Candidate H WP1–WP4 is implemented and independently accepted for bounded research
+progression at the remotely verified WP4 gate
+`5960b5e2643d2f2886de274ea32b98c32039128b`. The result is a serial `f64`, dense,
+fixed- and moving-gap CPU research oracle within `nx<=16`, `ny<=16`, and `N<=256`.
+It is not manufactured-convergence evidence, a benchmark, GPU backend, production
+solver selection, or universal regime claim. See the WP4
+[implementation record](docs/research/implementation/h-wp4-moving-gap-oracle.md),
+[Review M](docs/research/reviews/review-m-h-wp4-moving-gap-oracle.md),
+[final closure](docs/research/reviews/review-n-h-wp4-review-m-correction-closure.md),
+[superseding evidence capsule](docs/research/evidence/h/wp4/moving-gap-v2-review-m-corrections/README.md),
+[correction record](docs/research/implementation/h-wp4-review-m-correction-record.md),
 and [campaign ledger](docs/research/implementation/h-cpu-oracle-campaign-ledger.md).
 
-Only bounded WP4 moving-gap CPU-oracle research may proceed next. GPU work, renderer migration,
+Only bounded WP5 continuum-generator, independence, and scale-gate research may proceed
+next. Above-envelope dense solves, sparse-path additions, GPU work, renderer migration,
 numerical or performance claims, visual scoring, H/M comparison, and production-solver
 selection remain unauthorized. The H/M
 comparison protocol remains deferred while M is not continuum-ready; production

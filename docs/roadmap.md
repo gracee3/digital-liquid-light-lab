@@ -64,12 +64,14 @@ authorizes implementation.
 
 ## 3 — Disposable low-resolution Candidate H backend
 
-Candidate H WP1–WP3's fixed-gap residual/Jacobian boundary and serial dense CPU oracle
-are independently accepted for research progression at remotely verified gate
-`dcc23e6f9ca7d659c566101b90a551804f671592`. This is a bounded `f64` fixed-gap research
-result, not a moving-gap result, benchmark, GPU backend, production solver selection,
-or universal convergence claim. WP4 is the next bounded research package; WP5 and
-later packages remain conditional on their preceding independent gates.
+Candidate H WP1–WP4's residual/Jacobian boundary and serial dense fixed- and moving-gap
+CPU oracle are independently accepted for bounded research progression at remotely
+verified gate `5960b5e2643d2f2886de274ea32b98c32039128b`. This is a bounded `f64`
+research result within `nx<=16`, `ny<=16`, and `N<=256`, not manufactured-convergence
+evidence, a benchmark, GPU backend, production solver selection, or universal regime
+claim. WP5 may now implement only the separately authored continuum generator,
+independence tests, and explicit scale gate; full convergence and every later package
+remain conditional on their governing gates.
 
 Entry: the H discrete-invariant specification is independently accepted and a bounded
 implementation plan identifies every required diagnostic. The plan is complete and
@@ -78,10 +80,11 @@ Its eight bounded required corrections are incorporated and traced by the
 [plan-audit correction record](research/implementation/h-plan-audit-correction-record.md),
 but they still require targeted independent closure verification.
 
-**WP1–WP3 accepted for research progression; WP4 not yet implemented.** Only the
-bounded serial CPU-oracle WP4 package is authorized next. GPU work, renderer migration,
-numerical or performance claims, visual scoring, H/M comparison, and production-solver
-selection remain unauthorized. Any later research backend remains behind
+**WP1–WP4 accepted for bounded research progression; WP5 remains unproven.** Only the
+bounded WP5 continuum-generator, independence, and scale-gate package is authorized
+next. No above-envelope dense solve or unreviewed sparse path is authorized. GPU work,
+renderer migration, numerical or performance claims, visual scoring, H/M comparison,
+and production-solver selection remain unauthorized. Any later research backend remains behind
 `SimulationBackend`. Rendering consumes representations and never input events
 or simulation mutation. Keep evolving fields GPU-resident; readbacks require explicit
 diagnostic/export rationale. Design and validate one named GPU first.
