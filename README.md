@@ -23,11 +23,21 @@ Rust `1.97.1` is selected by `rust-toolchain.toml`.
 ```sh
 just validate
 just doctor
-cargo run -p liquid-light-desktop
+cargo run -p liquid-light-desktop -- --preview plate --max-fps 30
 cargo run -p liquid-light-desktop -- --exit-after-frames 5
 ```
 
-Editable configuration defaults to `assets/`. Override it with `LIQUID_LIGHT_ASSET_ROOT=/path` or `--asset-root /path`. Invalid or missing assets fail before window creation. Controls: WASD/arrows tilt the plate, Space emits one disturbance (key repeat is ignored), R deterministically resets, and Escape exits.
+Editable configuration defaults to `assets/`. Override it with `LIQUID_LIGHT_ASSET_ROOT=/path` or `--asset-root /path`. Invalid or missing assets fail before window creation. The default `plate` preview is a deterministic kinematic preview, not a fluid solver, Candidate H result, benchmark, or WP7 conformance result. Hold the primary button and drag right/up to yaw/pitch; release gives bounded damped inertia. Pointer motion without the button is inert. R resets exactly and Escape exits. `--preview analytic` retains the bootstrap regression mode; `--max-fps` accepts 1–240 and defaults to 30.
+
+For a Plasma Wayland session on the ThinkPad, run either command in a ThinkPad terminal (Waypipe transports both frames and ordinary window input inside SSH; there is no input daemon or extra listening port):
+
+```sh
+# Direct Ethernet, when 192.168.253.1/30 is active
+waypipe ssh emmy@192.168.253.1 'cd /home/emmy/digital-liquid-light-lab-worktrees/interactive-wayland-plate && CARGO_TARGET_DIR=/home/emmy/workspace/digital-liquid-light-lab-build/interactive-wayland-plate cargo run -p liquid-light-desktop -- --preview plate --max-fps 30'
+
+# Tailscale
+waypipe ssh emmy@100.117.168.42 'cd /home/emmy/digital-liquid-light-lab-worktrees/interactive-wayland-plate && CARGO_TARGET_DIR=/home/emmy/workspace/digital-liquid-light-lab-build/interactive-wayland-plate cargo run -p liquid-light-desktop -- --preview plate --max-fps 30'
+```
 
 ## Layout
 
@@ -40,6 +50,6 @@ Editable configuration defaults to `assets/`. Override it with `LIQUID_LIGHT_ASS
 
 ## Direction and status
 
-The intended hardware direction is a single discrete desktop GPU, with portable wgpu limits and a mobile-balanced profile shaping later work. RTX 3090 numbers are reference targets only and are unmeasured here. The immediate next milestone is a GPU-resident 2D incompressible-fluid slice: velocity advection, forces, divergence, pressure projection, pigment transport, and timestamped GPU measurements. Later research may explore height fields, 3D volumes, and FLIP/APIC hybrids.
+The intended hardware direction is a single discrete desktop GPU, with portable wgpu limits and a mobile-balanced profile shaping later work. RTX 3090 numbers are reference targets only and are unmeasured here. This branch descends exactly from architecture bootstrap `66e91b4`; paused Candidate H commit `fe48f231`, its Review Q acceptance, unaccepted WP5 work, branches, evidence, and bundle are a separate untouched lineage. The next solver milestone remains a GPU-resident 2D incompressible-fluid slice.
 
 See [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), and [performance protocol](docs/performance.md). Licensing is intentionally undecided; no license is granted by this repository at present.
