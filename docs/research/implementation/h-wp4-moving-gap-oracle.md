@@ -77,3 +77,14 @@ Canonical evidence must be generated at the frozen implementation source SHA ben
 `target/h-research/evidence/wp4-moving-gap/<sha>/`, hashed there, and copied only as a
 small tracked decision capsule. No result is accepted until an independent one-file
 review reaches the exact WP4 gate conclusion.
+
+## Evidence-encoder correction before canonical execution
+
+The first generator attempt at source `503438749fd2b48a9479cee2a2925914bb08d4e2`
+stopped while serializing native bit evidence: the inherited TOML-value-backed JSON
+encoder cannot represent `u64` values above `i64::MAX`. It produced no promoted
+capsule or decision. The correction replaces that adapter with exactly
+`serde_json=1.0.145`, retaining full unsigned integers and deterministic Serde field
+order. This dependency is evidence serialization only; it is not in the residual,
+quadrature, Newton, or dense-linear numerical path. Canonical evidence must use the
+superseding correction SHA and record this failed attempt rather than relabeling it.
