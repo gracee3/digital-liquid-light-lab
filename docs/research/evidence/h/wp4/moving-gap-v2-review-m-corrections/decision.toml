@@ -1,0 +1,86 @@
+schema = "dlll.h-gate-decision.v1"
+candidate = "H"
+gate = "wp4-moving-gap-review-m-corrections"
+disposition = "pending-independent-correction-closure-review"
+review_authority = "fresh-one-file-review-m-correction-closure-required"
+reviewed_baseline = "ccb127c039c34ae14b92c9a5b93a8865dbcfda68"
+review_commit = "5d18c9f0be0998edfc7cddeff79bb12d446c10ec"
+implementation_freeze = "a91968057082732e9a4e57e127629b2f63cb1a79"
+evidence_source = "a91968057082732e9a4e57e127629b2f63cb1a79"
+raw_evidence_root = "target/h-research/evidence/wp4-moving-gap/a91968057082732e9a4e57e127629b2f63cb1a79"
+supersedes_capsule = "docs/research/evidence/h/wp4/moving-gap-v1"
+canonical_run_id = "wp4-canonical-uniform-phase-press-lift-v1"
+canonical_card_sha256 = "e06b79336436438db0b9122f3f7f247fc3a4317135ffd9f9d8923e6b0dcf4d0b"
+resolved_card_count = 13
+raw_artifact_count = 41
+moving_gap_contract = "h-moving-gap-controls-v2"
+history_contract = "h-certified-gap-history-v2"
+temporal_contract = "sin2-rest-to-rest-v1"
+spatial_contract = "test4-two-gaussian-cell-average-v1"
+normalization_contract = "h-moving-work-normalization-v1"
+quadrature_contract = "composite-gl8-panel-doubling-v1"
+potential_event_contract = "h-between-state-potential-event-v1"
+continuity_reduction = "dependent-last-integrated-face-v1"
+evidence_format = "h-evidence-json-v1"
+evidence_serializer = "serde_json-1.0.145"
+pigment_disposition = "not-evaluated-wp4-v1"
+wp5_authorized = false
+
+[review_m_findings]
+wp4_m_001 = "corrected-pending-targeted-verification"
+wp4_m_002 = "corrected-pending-targeted-verification"
+wp4_m_003 = "corrected-pending-targeted-verification"
+wp4_m_004 = "corrected-pending-targeted-verification"
+wp4_m_005 = "corrected-pending-targeted-verification"
+
+[canonical_result]
+outcome = "accepted-by-implementation-pending-independent-review"
+accepted_panels = 2
+quadrature_evaluations = 16
+checkpoint_atomic = true
+deterministic_replay = true
+press_return_q1_error_inf = 0.0
+chain_defect_normalized = 1.0842021724855044e-19
+corrected_budget_normalized = 1.0526188693247859e-18
+fixed_gap_residual_difference_inf = 0.0
+strict_quadrature_disposition = "QuadratureExhausted"
+strict_quadrature_reason = "moving-quadrature-exhausted-v1"
+
+[targeted_mutations]
+production_divide_remultiply = "targeted-test-failed-and-exactly-reverted"
+endpoint_resubtraction = "targeted-test-failed-and-exactly-reverted"
+i_star_sign_reversal = "targeted-test-failed-and-exactly-reverted"
+
+[dependencies]
+faer = "0.24.4"
+faer_features = ["std", "linalg"]
+faer_parallelism = "Par::Seq"
+serde_json = "1.0.145"
+rayon_resolved = false
+sparse_features_resolved = false
+npy_resolved = false
+license_audit = "pass"
+
+[validation]
+focused_parallel = "pass"
+focused_serial = "pass"
+workspace_all_targets_check = "pass"
+workspace_all_targets_test = "pass"
+workspace_all_targets_serial = "pass"
+clippy_warnings_denied = "pass"
+documentation_tests = "pass"
+relative_markdown_links_and_fragments = "pass"
+implementation_path_allowlist = "pass"
+raw_artifact_hashes = "pass"
+just_validate = "pass"
+
+[scope]
+gpu_discovery = false
+desktop_execution = false
+pigment = false
+manufactured_convergence = false
+performance = false
+production = false
+wp5 = false
+wp6 = false
+wp7 = false

@@ -1,0 +1,74 @@
+schema = "dlll.h-wp4-review-m-correction-diagnostics.v1"
+source = "a91968057082732e9a4e57e127629b2f63cb1a79"
+canonical_run_id = "wp4-canonical-uniform-phase-press-lift-v1"
+accepted_panels = 2
+quadrature_evaluations = 16
+chain_defect_signed = 1.0842021724855044e-19
+chain_defect_normalized = 1.0842021724855044e-19
+raw_budget_signed = 0.0
+corrected_budget_signed = -1.0842021724855044e-18
+corrected_budget_normalized = 1.0526188693247859e-18
+gap_work_direct = 0.0015002250140631565
+force_work = 0.0005
+source_work = 0.0034852082967980875
+press_return_q1_error_inf = 0.0
+fixed_gap_residual_difference_inf = 0.0
+fixed_gap_used_quadrature = false
+pigment_disposition = "not-evaluated-wp4-v1"
+
+[certified_path]
+temporal_contract = "sin2-rest-to-rest-v1"
+spatial_contract = "test4-two-gaussian-cell-average-v1"
+trace_sample_count = 9
+start_rest_passed = true
+end_rest_passed = true
+no_hidden_jump_passed = true
+native_increment_mismatch_present = true
+avf_line_increment_source = "AdmittedGapHistory::delta_b"
+chain_increment_source = "AdmittedGapHistory::delta_b"
+
+[potential_event]
+q1_difference_inf = 0.0
+total_flux_difference_inf = 0.0
+phase_flux_difference_inf = 0.0
+pressure_difference_inf = 0.0
+potential_work = 2.0
+direct_energy_jump = 2.0
+identity_defect_signed = 0.0
+density_matched_relative_null_passed = true
+
+[gl8]
+native_node_count = 8
+native_weight_count = 8
+symmetric = true
+positive = true
+weight_sum = 2.0
+maximum_monomial_error_degree_0_through_15 = 5.551115123125783e-17
+
+[hda003_production_object]
+structural_sum_bits = 0
+divided_rate_sum_dt_tenth = -4.235164736271502e-22
+divided_rate_sum_dt_sixtieth = -3.3881317890172014e-21
+exterior_positive_zero = true
+shared_face_cancellation_exact = true
+dt_tenth_row_bits = [4499996747668599604, 4508328406979235021, 13733051523722221978]
+dt_sixtieth_row_bits = [4501497947544389769, 4506677087115865840, 13732488573768800666]
+
+[three_cell_i_star_anchor]
+theta = 0.37
+maximum_mu_error = 2.2929130816251586e-11
+maximum_chi_error = 7.826039816194452e-11
+reversed_i_star_maximum_error = 0.09332830449983459
+i_star_sign_discriminated = true
+
+[failures]
+gap_rate = "gap-rate-rejected-v1"
+gap_slope = "gap-slope-rejected-v1"
+gap_positivity = "gap-positivity-rejected-v1"
+gap_global_volume = "gap-global-volume-rejected-v1"
+temporal_jump = "gap-temporal-jump-rejected-v1"
+distant_cell_support = "gap-spatial-support-rejected-v1"
+nonfinite_control = "invalid-moving-gap-control-v1"
+quadrature_exhaustion = "moving-quadrature-exhausted-v1"
+all_old_states_unchanged = true
+all_checkpoints_absent = true

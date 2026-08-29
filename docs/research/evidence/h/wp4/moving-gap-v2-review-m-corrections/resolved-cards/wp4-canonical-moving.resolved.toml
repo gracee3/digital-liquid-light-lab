@@ -1,0 +1,219 @@
+schema = "dlll.h-run-card.v1"
+
+[identity]
+run_id = "wp4-canonical-uniform-phase-press-lift-v1"
+
+[grid]
+nx = 2
+ny = 1
+hx = 0.5
+hy = 1.0
+
+[evidence]
+root = "target/h-research/evidence"
+format = "h-evidence-json-v1"
+
+[provenance]
+test_id = "wp4-tests-4-5-10-moving-uniform-phase"
+generator = "project-fixture-v1"
+source_commit = "a91968057082732e9a4e57e127629b2f63cb1a79"
+
+[step]
+dt = 0.1
+b_old = [1.0, 1.0]
+b_next = [0.99, 1.01]
+delta_v = [-0.005, 0.005]
+dependent_cell = 1
+nondependent_order = [0]
+
+[state]
+q1_old = [0.4, 0.4]
+
+[inputs]
+potential = [0.0, 0.0]
+force = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+source = [0.0, 0.0]
+eta0 = 1.0
+eta1 = 1.0
+mobility = 0.4
+c_gamma = 1.0
+ell = 0.2
+delta_rho = 0.0
+rho0 = 1.0
+enforce_phase_bounds = true
+
+[scales]
+unknown = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+residual = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+
+[finite_difference]
+contract = "h-fd-jacobian-v1"
+
+[[finite_difference.columns]]
+semantic_id = "q1-next-0"
+absolute = 0.00001
+relative = 0.00001
+ulps = 8
+multipliers = [1.0, 0.5]
+cancellation_limit = 0.0
+sensitivity_limit = 1.0
+
+[[finite_difference.columns]]
+semantic_id = "q1-next-1"
+absolute = 0.00001
+relative = 0.00001
+ulps = 8
+multipliers = [1.0, 0.5]
+cancellation_limit = 0.0
+sensitivity_limit = 1.0
+
+[[finite_difference.columns]]
+semantic_id = "mu-bar-q-0"
+absolute = 0.00001
+relative = 0.00001
+ulps = 8
+multipliers = [1.0, 0.5]
+cancellation_limit = 0.0
+sensitivity_limit = 1.0
+
+[[finite_difference.columns]]
+semantic_id = "mu-bar-q-1"
+absolute = 0.00001
+relative = 0.00001
+ulps = 8
+multipliers = [1.0, 0.5]
+cancellation_limit = 0.0
+sensitivity_limit = 1.0
+
+[[finite_difference.columns]]
+semantic_id = "pressure-0"
+absolute = 0.00001
+relative = 0.00001
+ulps = 8
+multipliers = [1.0, 0.5]
+cancellation_limit = 0.0
+sensitivity_limit = 1.0
+
+[[finite_difference.columns]]
+semantic_id = "pressure-1"
+absolute = 0.00001
+relative = 0.00001
+ulps = 8
+multipliers = [1.0, 0.5]
+cancellation_limit = 0.0
+sensitivity_limit = 1.0
+
+[[finite_difference.columns]]
+semantic_id = "lambda-p"
+absolute = 0.00001
+relative = 0.00001
+ulps = 8
+multipliers = [1.0, 0.5]
+cancellation_limit = 0.0
+sensitivity_limit = 1.0
+
+[reduction]
+continuity = "dependent-last-integrated-face-v1"
+gauge = "cell-area-left-to-right-v1"
+
+[failure]
+policy = "reject-no-repair-v1"
+
+[solver]
+calibration_id = "wp3-calibration-two-cell-relaxation-v1"
+calibration_tolerance_levels = [0.000001, 0.00000001, 0.0000000001, 0.000000000001]
+calibration_time_step_levels = [0.05, 0.1]
+calibration_grid_probe = "solved-linear-profile-energy-2x1-4x1-v1"
+calibration_card_sha256 = "ff4e8a45afcf49113521ffbdbcb12cf7a67c5c39b320398b006ee578a015f30c"
+calibration_evidence_sha256 = "ddb5861f0b8b96cd7988578cb6a53e698df680ee8d96f27c871d512ac584718d"
+linear_contract = "h-dense-linear-result-v1"
+linear_library = "faer"
+linear_version = "0.24.4"
+linear_features = ["std", "linalg"]
+linear_parallelism = "faer-Par-Seq"
+required_diagnostics = ["permutation-and-factor-reconstruction", "pivot-ratio-heuristic", "element-growth-heuristic", "recomputed-residual", "normalized-backward-error"]
+condition_policy = "not-required-record-not-computed-v1"
+initial_guess_policy = "old-q-plus-admitted-source-old-constitutive-mean-zero-pressure-v1"
+retry_policy = "new-card-or-recorded-dt-reduction-only-v1"
+solver_evidence = "h-newton-evidence-v1"
+maximum_iterations = 12
+maximum_line_search_trials = 12
+armijo_c = 0.0001
+residual_tolerances = [0.0000000001, 0.0000000001, 0.0000000001, 0.0000000001]
+residual_relative_tolerances = [0.0000000001, 0.0000000001, 0.0000000001, 0.0000000001]
+update_tolerances = [0.0000000001, 0.0000000001, 0.0000000001, 0.0000000001]
+update_relative_tolerances = [0.0000000001, 0.0000000001, 0.0000000001, 0.0000000001]
+stagnation_window = 3
+minimum_relative_merit_reduction = 0.000000000001
+minimum_pivot_abs = 0.00000000000001
+minimum_pivot_ratio = 0.00000000000001
+maximum_backward_error = 0.000000000001
+maximum_factor_residual = 0.00000000001
+maximum_energy_increase = 0.0000000001
+maximum_energy_budget_defect = 0.000000001
+
+[moving_gap]
+contract = "h-moving-gap-controls-v2"
+raw_trace_id = "wp4-uniform-phase-request-v1"
+pairing_id = "wp4-cell0-press-cell1-lift-v1"
+admitted_trace_id = "wp4-uniform-phase-admitted-v1"
+raw_requested_delta_b = [-0.01, 0.01]
+endpoint_hash = "endpoint-f64-bits-v1:3fefae147ae147ae:3ff028f5c28f5c29"
+endpoint_hash_contract = "endpoint-f64-bits-v1"
+minimum_gap = 0.9
+maximum_amplitude = 0.02
+maximum_face_slope = 0.05
+maximum_rate = 0.16
+maximum_dependent_correction_l1 = 0.000000000000001
+maximum_dependent_correction_inf = 0.000000000000001
+maximum_shallow_ratio = 0.1
+maximum_delta_gradient = 0.1
+maximum_inertial_convection = 0.1
+maximum_inertial_time = 0.1
+declared_shallow_ratio = 0.02
+declared_delta_gradient = 0.04
+declared_inertial_convection = 0.01
+declared_inertial_time = 0.01
+quadrature_contract = "composite-gl8-panel-doubling-v1"
+initial_guess_policy = "old-phase-fraction-on-admitted-endpoint-plus-source-v1"
+outer_continuation_policy = "one-two-four-uncommitted-until-refined-v1"
+maximum_panels = 8
+solution_change_tolerance = 0.00000001
+derivative_difference_tolerance = 0.0000000001
+normalization_contract = "h-moving-work-normalization-v1"
+energy_reference = 1.0
+time_reference = 1.0
+chain_defect_normalized_tolerance = 0.000000001
+chain_change_normalized_tolerance = 0.0000000001
+corrected_budget_normalized_tolerance = 0.000000001
+potential_event_normalized_tolerance = 0.000000001
+pigment_disposition = "not-evaluated-wp4-v1"
+
+[[moving_gap.paired_cells]]
+command_cell = 0
+compensation_cell = 1
+
+[moving_gap.path]
+temporal_contract = "sin2-rest-to-rest-v1"
+spatial_contract = "test4-two-gaussian-cell-average-v1"
+cell_average_contract = "midpoint-16x16-cell-average-v1"
+cycle_id = "wp4-smooth-press-lift-cycle-v1"
+cycle_duration = 0.2
+cycle_fraction_start = 0.0
+cycle_fraction_end = 0.5
+signed_amplitude = -0.01
+spatial_shape = [1.0, -1.0]
+spatial_shape_hash = "gap-path-shape-f64-bits-v1:3ff0000000000000:bff0000000000000"
+gaussian_positive_center = [0.3333333333333333, 0.5]
+gaussian_negative_center = [0.6666666666666666, 0.5]
+gaussian_sigma = 0.125
+temporal_probe_count = 9
+require_rest_start = true
+require_rest_end = true
+command_lobe_cells = [0]
+compensation_lobe_cells = [1]
+
+[moving_gap.potential_event]
+contract = "h-between-state-potential-event-v1"
+before = [0.0, 0.0]
+after = [0.0, 0.0]
