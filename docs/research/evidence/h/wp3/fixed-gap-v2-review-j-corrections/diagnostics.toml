@@ -1,0 +1,68 @@
+schema = "dlll.h-wp3-canonical-diagnostics.v1"
+source = "27417534e0a9b180109de99f94a5747aaabc9d3c"
+
+[[scenario]]
+run_id = "wp3-canonical-two-cell-constant-hold-v1"
+disposition = "accepted"
+accepted_q1 = [0.5, 0.5]
+accepted_energy = 0.0625
+phase1_inventory_error = 0.0
+phase0_inventory_error = 0.0
+energy_budget_signed = 0.0
+phase_dissipation = 0.0
+iteration_records = 1
+
+[[scenario]]
+run_id = "wp3-canonical-pure-phase0-potential-pair-v1"
+disposition = "accepted"
+accepted_q1 = [0.0, 0.0]
+accepted_energy = 0.0
+phase1_inventory_error = 0.0
+phase0_inventory_error = 0.0
+energy_budget_signed = 0.0
+phase_dissipation = 0.0
+iteration_records = 1
+
+[[scenario]]
+run_id = "wp3-canonical-closed-wall-relaxation-v1"
+disposition = "accepted"
+accepted_q1 = [0.36647042836755345, 0.6335295716324465]
+accepted_energy = 0.06032169361417549
+phase1_inventory_error = 0.0
+phase0_inventory_error = 0.0
+fixed_gap_chain_defect_signed = -9.974659986866641e-18
+energy_budget_signed = -9.64939933512099e-18
+phase_dissipation = 0.008783063858245038
+iteration_records = 5
+
+[[scenario]]
+run_id = "wp3-canonical-conservative-source-exchange-v1"
+disposition = "accepted"
+accepted_q1 = [0.5012183207666897, 0.49878167923331024]
+accepted_energy = 0.062499792199434495
+phase1_inventory_error = 0.0
+phase0_inventory_error = 0.0
+fixed_gap_chain_defect_signed = 9.016453965285214e-18
+energy_budget_signed = 9.01857154765335e-18
+phase_dissipation = 3.7237466537499157e-7
+iteration_records = 4
+
+[[scenario]]
+run_id = "wp3-canonical-shifted-gauge-flux-v1"
+disposition = "accepted"
+accepted_q1 = [0.36647042836755345, 0.6335295716324465]
+accepted_energy = 0.06032169361417549
+phase1_inventory_error = 0.0
+phase0_inventory_error = 0.0
+fixed_gap_chain_defect_signed = -9.974659986866641e-18
+energy_budget_signed = -9.64939933512099e-18
+phase_dissipation = 0.008783063858245038
+iteration_records = 5
+
+[common_gates]
+old_state_unchanged = true
+boundary_flux_positive_zero = true
+shared_face_cancellation_exact = true
+darcy_face_residual_inf = 0.0
+diffusive_face_residual_inf = 0.0
+phase_face_residual_inf = 0.0
