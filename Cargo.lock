@@ -504,6 +504,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "glam"
+version = "0.33.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "21fef0953c54fd3de2f44b743fbf77e044c81a25faee03636dfccc0d35135e23"
+
+[[package]]
 name = "glow"
 version = "0.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -781,6 +787,7 @@ name = "liquid-light-render"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
+ "glam",
  "liquid-light-gpu",
  "liquid-light-sim",
  "naga",
@@ -792,6 +799,7 @@ dependencies = [
 name = "liquid-light-sim"
 version = "0.1.0"
 dependencies = [
+ "glam",
  "liquid-light-core",
  "liquid-light-instrument",
 ]

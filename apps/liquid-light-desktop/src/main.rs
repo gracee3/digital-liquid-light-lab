@@ -2,9 +2,9 @@ use liquid_light_core::{
     FixedStepAccumulator, FixedStepConfig, QualityProfile, WorldConfig, load_toml,
 };
 use liquid_light_gpu::GpuContext;
-use liquid_light_instrument::{DiscreteAction, InstrumentSample, Vec3};
+use liquid_light_instrument::{DiscreteAction, InstrumentSample, PointerAccumulator, Vec3};
 use liquid_light_render::Renderer;
-use liquid_light_sim::{AnalyticPreviewBackend, SimulationBackend};
+use liquid_light_sim::{AnalyticPreviewBackend, InteractivePlateBackend, SimulationBackend};
 use std::{
     collections::{BTreeMap, HashSet},
     path::{Path, PathBuf},
@@ -15,7 +15,7 @@ use tracing::{error, info, warn};
 use winit::{
     application::ApplicationHandler,
     dpi::PhysicalSize,
-    event::{ElementState, KeyEvent, WindowEvent},
+    event::{ElementState, KeyEvent, MouseButton, WindowEvent},
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
     keyboard::{KeyCode, PhysicalKey},
     window::{WindowAttributes, WindowId},
@@ -36,10 +36,23 @@ fn load_assets(root: &Path) -> Result<Assets, String> {
             .map_err(|e| e.to_string())?;
     Ok(Assets { profile, scene })
 }
-fn args() -> Result<(PathBuf, Option<u64>), String> {
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Preview {
+    Analytic,
+    Plate,
+}
+struct Options {
+    root: PathBuf,
+    frames: Option<u64>,
+    max_fps: u32,
+    preview: Preview,
+}
+fn args() -> Result<Options, String> {
     let mut root = std::env::var_os("LIQUID_LIGHT_ASSET_ROOT")
         .map_or_else(|| PathBuf::from("assets"), PathBuf::from);
     let mut frames = None;
+    let mut max_fps = 30;
+    let mut preview = Preview::Plate;
     let mut a = std::env::args().skip(1);
     while let Some(arg) = a.next() {
         match arg.as_str() {
@@ -52,30 +65,56 @@ fn args() -> Result<(PathBuf, Option<u64>), String> {
                         .map_err(|_| "frame count must be an integer")?,
                 );
             }
+            "--max-fps" => {
+                max_fps = a
+                    .next()
+                    .ok_or("--max-fps requires FPS")?
+                    .parse()
+                    .map_err(|_| "max FPS must be an integer")?;
+                if !(1..=240).contains(&max_fps) {
+                    return Err("max FPS must be in 1..=240".into());
+                }
+            }
+            "--preview" => {
+                preview = match a.next().as_deref() {
+                    Some("analytic") => Preview::Analytic,
+                    Some("plate") => Preview::Plate,
+                    _ => return Err("--preview requires analytic or plate".into()),
+                }
+            }
             _ => return Err(format!("unknown argument: {arg}")),
         }
     }
-    Ok((root, frames))
+    Ok(Options {
+        root,
+        frames,
+        max_fps,
+        preview,
+    })
 }
 
 struct Running {
     gpu: GpuContext,
     renderer: Renderer,
-    simulation: AnalyticPreviewBackend,
+    simulation: Box<dyn SimulationBackend>,
     clock: FixedStepAccumulator,
     last: Instant,
     held: HashSet<KeyCode>,
     pending_impulse: bool,
     frames: u64,
     started: Instant,
+    pointer: PointerAccumulator,
+    next_frame: Instant,
 }
 struct App {
     assets: Assets,
     running: Option<Running>,
     exit_after: Option<u64>,
+    preview: Preview,
+    frame_period: Duration,
 }
 impl App {
-    fn sample(r: &mut Running) -> InstrumentSample {
+    fn sample(r: &mut Running, remaining_steps: u32) -> InstrumentSample {
         let x = f32::from(r.held.contains(&KeyCode::ArrowRight) || r.held.contains(&KeyCode::KeyD))
             - f32::from(r.held.contains(&KeyCode::ArrowLeft) || r.held.contains(&KeyCode::KeyA));
         let y = f32::from(r.held.contains(&KeyCode::ArrowUp) || r.held.contains(&KeyCode::KeyW))
@@ -99,6 +138,7 @@ impl App {
             contacts: vec![],
             controls: BTreeMap::new(),
             actions,
+            pointer: Some(r.pointer.distribute(remaining_steps)),
         }
         .normalized()
     }
@@ -116,8 +156,8 @@ impl App {
         if !schedule.discarded.is_zero() {
             warn!(?schedule.discarded,"discarded excessive fixed-step backlog");
         }
-        for _ in 0..schedule.steps {
-            let mut input = Self::sample(r);
+        for step_index in 0..schedule.steps {
+            let mut input = Self::sample(r, schedule.steps - step_index);
             r.simulation.advance(
                 Duration::from_secs_f64(1.0 / f64::from(self.assets.profile.fixed_hz)),
                 &mut input,
@@ -158,6 +198,7 @@ impl App {
         );
         r.gpu.queue.present(frame);
         r.frames += 1;
+        r.next_frame = Instant::now() + self.frame_period;
         if r.frames <= 5 {
             info!(frame = r.frames, "presented frame");
         }
@@ -177,7 +218,7 @@ impl ApplicationHandler for App {
         }
         let window = match event_loop.create_window(
             WindowAttributes::default()
-                .with_title("Digital Liquid Light Lab — GPU pipeline proof")
+                .with_title("Digital Liquid Light Lab — kinematic plate preview")
                 .with_inner_size(PhysicalSize::new(
                     self.assets.profile.output_dimensions[0],
                     self.assets.profile.output_dimensions[1],
@@ -203,7 +244,10 @@ impl ApplicationHandler for App {
         self.running = Some(Running {
             gpu,
             renderer,
-            simulation: AnalyticPreviewBackend::new(self.assets.scene.seed),
+            simulation: match self.preview {
+                Preview::Analytic => Box::new(AnalyticPreviewBackend::new(self.assets.scene.seed)),
+                Preview::Plate => Box::new(InteractivePlateBackend::new()),
+            },
             clock: FixedStepAccumulator::new(FixedStepConfig {
                 step,
                 max_catch_up_steps: self.assets.profile.max_catch_up_steps,
@@ -213,6 +257,8 @@ impl ApplicationHandler for App {
             pending_impulse: false,
             frames: 0,
             started: Instant::now(),
+            pointer: PointerAccumulator::default(),
+            next_frame: Instant::now(),
         });
     }
     fn suspended(&mut self, _: &ActiveEventLoop) {
@@ -228,6 +274,17 @@ impl ApplicationHandler for App {
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::Resized(size) => r.gpu.resize(size),
+            WindowEvent::CursorMoved { position, .. } => {
+                let size = r.gpu.window().inner_size();
+                r.pointer
+                    .moved([position.x, position.y], [size.width, size.height]);
+            }
+            WindowEvent::MouseInput {
+                state,
+                button: MouseButton::Left,
+                ..
+            } => r.pointer.set_primary(state == ElementState::Pressed),
+            WindowEvent::CursorLeft { .. } | WindowEvent::Focused(false) => r.pointer.cancel(),
             WindowEvent::RedrawRequested => self.draw(event_loop),
             WindowEvent::KeyboardInput {
                 event:
@@ -243,6 +300,7 @@ impl ApplicationHandler for App {
                 (ElementState::Pressed, KeyCode::Space) if !repeat => r.pending_impulse = true,
                 (ElementState::Pressed, KeyCode::KeyR) if !repeat => {
                     r.simulation.reset(self.assets.scene.seed);
+                    r.pointer.cancel();
                     r.clock.reset();
                     r.last = Instant::now();
                 }
@@ -256,9 +314,13 @@ impl ApplicationHandler for App {
             _ => {}
         }
     }
-    fn about_to_wait(&mut self, _: &ActiveEventLoop) {
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         if let Some(r) = &self.running {
-            r.gpu.window().request_redraw();
+            let now = Instant::now();
+            if now >= r.next_frame {
+                r.gpu.window().request_redraw();
+            }
+            event_loop.set_control_flow(ControlFlow::WaitUntil(r.next_frame));
         }
     }
 }
@@ -269,22 +331,24 @@ fn main() {
                 .unwrap_or_else(|_| "info,wgpu_core=warn,wgpu_hal=warn".into()),
         )
         .init();
-    let (root, exit_after) = args().unwrap_or_else(|e| {
+    let options = args().unwrap_or_else(|e| {
         eprintln!("error: {e}");
         std::process::exit(2)
     });
-    let assets = load_assets(&root).unwrap_or_else(|e| {
-        eprintln!("asset load failed from {}: {e}", root.display());
+    let assets = load_assets(&options.root).unwrap_or_else(|e| {
+        eprintln!("asset load failed from {}: {e}", options.root.display());
         std::process::exit(2)
     });
-    info!(asset_root=%root.display(),scene=%assets.scene.id,profile=%assets.profile.id,"validated editable assets");
+    info!(asset_root=%options.root.display(),scene=%assets.scene.id,profile=%assets.profile.id,preview=?options.preview,max_fps=options.max_fps,"validated editable assets");
     let event_loop = EventLoop::new().expect("event loop");
-    event_loop.set_control_flow(ControlFlow::Poll);
+    event_loop.set_control_flow(ControlFlow::Wait);
     event_loop
         .run_app(&mut App {
             assets,
             running: None,
-            exit_after,
+            exit_after: options.frames,
+            preview: options.preview,
+            frame_period: Duration::from_secs_f64(1.0 / f64::from(options.max_fps)),
         })
         .expect("event loop failed");
 }

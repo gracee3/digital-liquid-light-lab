@@ -6,9 +6,9 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+glam.workspace = true
 liquid-light-core = { path = "../liquid-light-core" }
 liquid-light-instrument = { path = "../liquid-light-instrument" }
 
 [lints]
 workspace = true
-
